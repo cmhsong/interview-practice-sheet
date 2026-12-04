@@ -47,8 +47,9 @@ section.step.on{display:block}
 /* 1단계: 면접관 */
 .panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
 .iv{border:2px solid var(--line);border-radius:var(--r);padding:16px;background:#fff;position:relative}
-.iv .pic{width:190px;margin:0 auto 8px;display:block}
-.iv .pic svg{display:block;width:100%;height:auto;border-radius:20px}
+.iv .pic{width:100%;aspect-ratio:4/3;border-radius:14px;overflow:hidden;margin-bottom:10px;background:#dde3ea}
+.iv .pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 16%}
+.iv .pic.talking{outline:5px solid var(--accent)}
 .iv h3{text-align:center;font-size:1.1rem}
 .iv .nm{text-align:center;color:var(--sub);font-size:.9rem;margin-bottom:10px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -74,45 +75,47 @@ textarea{width:100%;border:2px solid var(--line);border-radius:12px;padding:12px
 .opts select{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;min-width:150px}
 .note{background:#fff5e6;border:1px solid #f0d3a6;border-radius:12px;padding:10px 14px;font-size:.88rem;margin-top:14px}
 
-/* 3단계: 면접 */
-.room{background:linear-gradient(#dfe8f0 0 68%,#c9b79c 68% 100%);border-radius:var(--r);padding:26px 16px 0;position:relative;overflow:hidden;border:1px solid var(--line)}
-.seats{display:flex;justify-content:center;align-items:flex-end;gap:18px}
-.seat{width:min(30%,230px);transition:transform .25s,opacity .25s;opacity:.72;text-align:center}
-.seats.one .seat{width:min(60%,270px)}
-.seat svg{display:block;width:100%;height:auto;border-radius:20px 20px 0 0}
-.seat.speaker{opacity:1;transform:scale(1.06);transform-origin:bottom}
-.seat .tag{display:inline-block;background:#fff;border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:800;margin-bottom:6px;border:1px solid var(--line)}
-.seat.speaker .tag{background:var(--main);color:#fff;border-color:var(--main)}
-.desk{height:26px;background:#7a5a3c;margin:0 -16px;border-top:5px solid #5f4429}
-.bubble{margin-top:16px;background:#fff;border:2px solid var(--main);border-radius:var(--r);padding:18px 20px}
-.bubble .no{font-size:.85rem;font-weight:800;color:var(--accent)}
-.bubble .q{font-size:1.5rem;font-weight:800;line-height:1.4;margin-top:4px;min-height:2.1em}
-.bubble .q.hidden{color:var(--sub);font-weight:700;font-size:1.15rem}
+/* 3단계: 면접 (화면 가득) */
+#s3.on{position:fixed;inset:0;z-index:20;background:#0c1118;display:block}
+body.instage{overflow:hidden}
+.seats{position:absolute;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px}
+@media(orientation:portrait){.seats{grid-auto-flow:row;grid-auto-rows:1fr}}
+.seat{position:relative;overflow:hidden;background:#1b222c}
+.seat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 14%;transition:filter .3s,transform .6s}
+.seats.speaking .seat:not(.talking) img{filter:brightness(.45) saturate(.7)}
+.seat.talking img{transform:scale(1.03)}
+.seat.talking::after{content:"";position:absolute;inset:0;border:6px solid var(--accent);pointer-events:none}
+.seat .tag{position:absolute;top:14px;left:14px;z-index:2;background:rgba(0,0,0,.62);color:#fff;border-radius:999px;padding:6px 16px;font-weight:800;font-size:.95rem;display:flex;gap:8px;align-items:center}
+.wave{display:none;gap:3px;align-items:flex-end;height:16px}
+.wave i{width:4px;height:4px;background:var(--accent);border-radius:2px;animation:wave .45s infinite alternate}
+.wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}
+.talking .wave{display:inline-flex}
+@keyframes wave{from{height:4px}to{height:16px}}
+.topbar{position:absolute;top:12px;right:12px;display:flex;gap:8px;z-index:3}
+.topbar button{border:0;border-radius:999px;padding:8px 16px;font-weight:800;font-size:.85rem;background:rgba(0,0,0,.62);color:#fff}
+.hud{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:70px 20px 16px;background:linear-gradient(transparent,rgba(5,8,12,.9) 42%);color:#fff}
+.hud-in{max-width:1100px;margin:0 auto}
+.bubble .no{font-size:.9rem;font-weight:800;color:#ffc37a}
+.bubble .q{font-size:clamp(1.35rem,3.2vw,2.4rem);font-weight:800;line-height:1.35;margin-top:2px;text-shadow:0 2px 10px #000}
+.bubble .q.hidden{color:#d5dbe3;font-weight:700;font-size:1.15rem}
 .status{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
-.pill{border-radius:999px;padding:5px 14px;font-weight:800;font-size:.9rem;background:#eef0f3}
+.pill{border-radius:999px;padding:5px 14px;font-weight:800;font-size:.9rem;background:#eef0f3;color:var(--ink)}
 .pill.talk{background:#e3edf9;color:var(--main)}
 .pill.ans{background:#e1f2ea;color:var(--ok)}
 .pill.over{background:#fbe5e2;color:var(--warn)}
-.bar{flex:1;min-width:140px;height:12px;background:#e6e9ed;border-radius:99px;overflow:hidden}
-.bar i{display:block;height:100%;width:100%;background:var(--ok);transition:width 1s linear}
-.ctrl{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
-.ctrl .btn{flex:1;min-width:140px;font-size:1.05rem}
-.mine{display:grid;grid-template-columns:1fr auto;gap:16px;margin-top:16px;align-items:start}
+.bar{flex:1;min-width:140px;height:12px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:#58c79a;transition:width 1s linear}
+.ctrl{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.ctrl .btn{flex:1;min-width:120px;font-size:1.05rem}
+.ctrl .btn.ghost{background:rgba(255,255,255,.94)}
+.mine{display:grid;grid-template-columns:1fr auto;gap:16px;margin-bottom:12px;align-items:start;color:var(--ink)}
+.mine[hidden]{display:none}
 @media(max-width:700px){.mine{grid-template-columns:1fr}}
 .mine label{font-weight:800;font-size:.95rem;display:block;margin-bottom:6px}
 .rate{display:grid;gap:6px}
 .rate button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 14px;font-weight:700;text-align:left}
 .rate button[aria-pressed="true"]{border-color:var(--ok);background:#e1f2ea}
-.keys{color:var(--sub);font-size:.8rem;margin-top:10px}
-
-/* 얼굴 움직임 */
-.av .m-open{display:none}
-.av.talking .m-open{display:block;transform-box:fill-box;transform-origin:center;animation:talk .26s infinite alternate ease-in-out}
-.av.talking .m-closed{display:none}
-.av .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
-@keyframes talk{from{transform:scale(.8,.25)}to{transform:scale(1,1)}}
-@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-@media(prefers-reduced-motion:reduce){.av .eyes{animation:none}.av.talking .m-open{animation-duration:.6s}}
+@media(prefers-reduced-motion:reduce){.wave i{animation:none;height:12px}.seat img{transition:none}}
 
 /* 4단계: 돌아보기 */
 .sheet-head{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
@@ -120,7 +123,7 @@ textarea{width:100%;border:2px solid var(--line);border-radius:12px;padding:12px
 .sheet-head input{border:0;border-bottom:2px solid var(--ink);padding:4px 6px;width:150px;background:transparent}
 .who{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .who div{display:flex;align-items:center;gap:8px;font-size:.88rem;font-weight:700}
-.who svg{width:54px;height:auto;border-radius:10px}
+.who img{width:54px;height:54px;object-fit:cover;object-position:50% 14%;border-radius:10px}
 table{width:100%;border-collapse:collapse}
 th,td{border:1px solid #b9c3ce;padding:10px;vertical-align:top;text-align:left;font-size:.92rem}
 th{background:#eef3f9}
@@ -160,7 +163,7 @@ td textarea{border:0;padding:0;min-height:54px;border-radius:0}
   <!-- 1 -->
   <section class="step card" id="s1">
     <p class="lead">어떤 면접관을 만날까요?</p>
-    <p class="hint">유형을 고르고 「새 얼굴」을 누르면 면접관 그림이 새로 만들어집니다. 면접관은 3명까지 앉힐 수 있어요.</p>
+    <p class="hint">유형과 남/여를 고르면 그에 맞는 면접관 사진이 나옵니다. 면접관은 3명까지 앉힐 수 있고, 면접 때는 인원수만큼 화면을 가득 채웁니다.</p>
     <div class="panel" id="panel"></div>
     <div class="foot"><span></span><button class="btn" data-go="2">다음: 질문 넣기 ▶</button></div>
   </section>
@@ -197,41 +200,43 @@ td textarea{border:0;padding:0;min-height:54px;border-radius:0}
 
   <!-- 3 -->
   <section class="step" id="s3">
-    <div class="room">
-      <div class="seats" id="seats"></div>
-      <div class="desk"></div>
+    <div class="seats" id="seats"></div>
+    <div class="topbar">
+      <button id="b-full">⛶ 전체 화면</button>
+      <button id="b-quit">✕ 그만하기</button>
     </div>
-    <div class="bubble" aria-live="polite">
-      <div class="no" id="st-no"></div>
-      <div class="q" id="st-q"></div>
-      <div class="status">
-        <span class="pill" id="st-pill"></span>
-        <div class="bar" id="st-bar" hidden><i></i></div>
-        <b id="st-sec"></b>
-        <button class="btn ghost small" id="st-toggle"></button>
-      </div>
-    </div>
-    <div class="ctrl">
-      <button class="btn ghost" id="b-prev">◀ 이전 질문</button>
-      <button class="btn ghost" id="b-replay">🔊 다시 듣기</button>
-      <button class="btn" id="b-next">다음 질문 ▶</button>
-    </div>
-    <div class="card mine" style="margin-top:16px">
-      <div>
-        <label for="memo">✏️ 내 대답 메모 (대답한 뒤 핵심 낱말을 적어요)</label>
-        <textarea id="memo" rows="3" placeholder="예) 성실함, 지각 안 함, 바리스타 실습 경험"></textarea>
-      </div>
-      <div>
-        <label>스스로 점검</label>
-        <div class="rate" id="rate">
-          <button data-v="good">😀 잘했어요</button>
-          <button data-v="soso">🙂 보통이에요</button>
-          <button data-v="again">💪 다시 연습할래요</button>
+    <div class="hud"><div class="hud-in">
+      <div class="card mine" id="minebox" hidden>
+        <div>
+          <label for="memo">✏️ 내 대답 메모 (대답한 뒤 핵심 낱말을 적어요)</label>
+          <textarea id="memo" rows="3" placeholder="예) 성실함, 지각 안 함, 바리스타 실습 경험"></textarea>
+        </div>
+        <div>
+          <label>스스로 점검</label>
+          <div class="rate" id="rate">
+            <button data-v="good">😀 잘했어요</button>
+            <button data-v="soso">🙂 보통이에요</button>
+            <button data-v="again">💪 다시 연습할래요</button>
+          </div>
         </div>
       </div>
-    </div>
-    <p class="keys">키보드: <b>→</b> 다음 · <b>←</b> 이전 · <b>R</b> 다시 듣기 (메모 칸 밖에서)</p>
-    <div class="foot"><button class="btn ghost small" id="b-quit">면접 그만하기</button><span></span></div>
+      <div class="bubble" aria-live="polite">
+        <div class="no" id="st-no"></div>
+        <div class="q" id="st-q"></div>
+        <div class="status">
+          <span class="pill" id="st-pill"></span>
+          <div class="bar" id="st-bar" hidden><i></i></div>
+          <b id="st-sec"></b>
+          <button class="btn ghost small" id="st-toggle"></button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <button class="btn ghost" id="b-prev">◀ 이전</button>
+        <button class="btn ghost" id="b-replay">🔊 다시 듣기</button>
+        <button class="btn ghost" id="b-memo">✏️ 메모·점검</button>
+        <button class="btn" id="b-next">다음 질문 ▶</button>
+      </div>
+    </div></div>
   </section>
 
   <!-- 4 -->
@@ -300,101 +305,18 @@ const TYPES = {
 };
 const TYPE_KEYS = Object.keys(TYPES);
 
-const SKINS = [['#FBDCC2','#E3B596'],['#F3CBA5','#D7A47A'],['#E8B88F','#C79268'],['#D8A47C','#B58058'],['#F8D5B8','#DBAC8A']];
-const HAIRS = ['#1d1b1a','#3a2a20','#5a3d2b','#2b2b33','#4a2f24'];
-const GREYS = ['#9a9a9a','#c4c4c4','#77777c'];
-const SUITS = ['#27364f','#3b3b45','#4a3f35','#1f4d4a','#5b2d3c','#2f3e2f'];
-const TIES  = ['#b23a48','#2a6f97','#e0a526','#3d405b','#588157'];
 const SURN  = ['김','이','박','최','정','강','조','윤','장','임','한','오','서','신'];
-
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const at=(v,arr)=>arr[Math.floor(v*arr.length)%arr.length];
-
-/* 같은 seed면 유형을 바꿔도 같은 사람이 나오도록 난수를 먼저 모두 뽑는다 */
 function look(iv){
-  const r=rng(iv.seed), v=Array.from({length:12},r), t=TYPES[iv.type], male=iv.gender==='m';
-  const title = t.boss ? at(v[9],['전무','상무','본부장','이사']) : t.old ? at(v[9],['사장','이사','대표']) : iv.type==='bright' ? at(v[9],['대리','주임','매니저']) : at(v[9],['부장','팀장','과장','실장']);
-  return {
-    t, male,
-    skin: at(v[0],SKINS),
-    hairC: t.old ? at(v[1],GREYS) : at(v[1],HAIRS),
-    hair: t.boss ? (male ? at(v[2],['part','short']) : at(v[2],['bun','bob'])) : male ? (t.old ? at(v[2],['bald','short','part']) : at(v[2],['short','part','curly'])) : at(v[2],['bob','long','bun','curly']),
-    glasses: !!t.glasses || v[3]<(t.boss?.45:.25),
-    suit: t.boss ? at(v[4],['#161d2e','#1e1e24','#231a1f']) : at(v[4],SUITS), tie: t.boss ? at(v[5],['#7a1f2b','#1f3a5f','#8a6d1f']) : at(v[5],TIES),
-    top: t.boss ? (male?'tie':'blouse') : male ? (v[6]<.7?'tie':'open') : at(v[6],['blouse','open','knit']),
-    beard: male && iv.type!=='bright' && v[7]<.2,
-    earring: !male && v[8]<.45,
-    label: at(v[10],SURN)+' '+title
-  };
+  const r=rng(iv.seed), v=[r(),r()], t=TYPES[iv.type];
+  const title = t.boss ? at(v[0],['전무','상무','본부장','이사']) : t.old ? at(v[0],['사장','이사','대표']) : iv.type==='bright' ? at(v[0],['대리','주임','매니저']) : at(v[0],['부장','팀장','과장','실장']);
+  return {t, male:iv.gender==='m', label:at(v[1],SURN)+' '+title, src:`img/${iv.type}_${iv.gender==='m'?'m':'f'}.jpg`};
 }
-
-function avatarSVG(iv,opt={}){
-  const L=look(iv), t=L.t, [sk,sd]=L.skin, hc=L.hairC, ink='#2a2422', lip='#8a3b33';
-  const mir=d=>`<g transform="translate(240,0) scale(-1,1)">${d}</g>`;
-  const both=d=>d+mir(d);
-  let back='', front='';
-  const cap=`<path d="M70 106C64 60 92 42 120 42s56 18 50 64c-4-20-18-33-50-33s-46 13-50 33Z" fill="${hc}"/>`;
-  const part=`<path d="M70 108C63 62 90 41 124 43c29 1 52 19 46 65-3-18-11-31-24-36-20 10-50 9-66 2-6 9-9 21-10 34Z" fill="${hc}"/>`;
-  if(L.hair==='short') front=cap;
-  if(L.hair==='part') front=part;
-  if(L.hair==='curly'){
-    let c=''; for(let k=0;k<=8;k++){const a=Math.PI+k*Math.PI/8;c+=`<circle cx="${(120+50*Math.cos(a)).toFixed(1)}" cy="${(94+46*Math.sin(a)).toFixed(1)}" r="15" fill="${hc}"/>`;}
-    front=cap+c; if(!L.male) back=`<ellipse cx="120" cy="112" rx="66" ry="64" fill="${hc}"/>`;
-  }
-  if(L.hair==='bob'){ back=`<path d="M60 104C54 44 186 44 180 104l2 50c0 12-20 12-20 0V100H78v54c0 12-20 12-20 0Z" fill="${hc}"/>`; front=cap; }
-  if(L.hair==='long'){ back=`<path d="M60 102C54 42 186 42 180 102l8 104h-38V108H90v98H52Z" fill="${hc}"/>`; front=part; }
-  if(L.hair==='bun'){ back=`<circle cx="120" cy="38" r="19" fill="${hc}"/>`; front=cap; }
-  if(L.hair==='bald'){ front=both(`<ellipse cx="72" cy="98" rx="9" ry="19" fill="${hc}"/>`); }
-
-  const brow={soft:'M87 93Q99 85 111 92', flat:'M87 91L111 91', angry:'M87 86L111 95', firm:'M86 88L111 92'}[t.brow];
-  const eye={
-    dot:`<ellipse cx="100" cy="109" rx="5" ry="6.2" fill="${ink}"/><circle cx="101.8" cy="106.8" r="1.6" fill="#fff"/>`,
-    narrow:`<ellipse cx="100" cy="110" rx="5" ry="4.2" fill="${ink}"/><path d="M92 105.5L108 107" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`,
-    smile:`<path d="M92 111Q100 101 108 111" fill="none" stroke="${ink}" stroke-width="3.6" stroke-linecap="round"/>`
-  }[t.eyes];
-  const mouth={
-    smile:`<path d="M105 140Q120 153 135 140" fill="none" stroke="${lip}" stroke-width="3.6" stroke-linecap="round"/>`,
-    grin:`<path d="M102 138Q120 160 138 138Z" fill="#fff" stroke="${lip}" stroke-width="3" stroke-linejoin="round"/>`,
-    flat:`<path d="M107 144L133 144" stroke="${lip}" stroke-width="3.6" stroke-linecap="round"/>`,
-    soft:`<path d="M107 143Q120 148 133 143" fill="none" stroke="${lip}" stroke-width="3.6" stroke-linecap="round"/>`,
-    firm:`<path d="M106 145Q120 142 134 145" fill="none" stroke="${lip}" stroke-width="4" stroke-linecap="round"/>`,
-    frown:`<path d="M107 147Q120 139 133 147" fill="none" stroke="${lip}" stroke-width="3.6" stroke-linecap="round"/>`
-  }[t.mouth];
-
-  let top='';
-  if(L.top==='tie') top=`<path d="M92 190l28 44 28-44Z" fill="#fff"/><path d="M113 204h14l5 42-12 14-12-14Z" fill="${L.tie}"/>`;
-  if(L.top==='open') top=`<path d="M90 190l30 50 30-50Z" fill="#fff"/><path d="M106 196l14 22 14-22Z" fill="${sk}"/>`;
-  if(L.top==='blouse') top=`<path d="M88 190l32 56 32-56Z" fill="#fdf6ee"/><path d="M106 198q14 14 28 0" fill="none" stroke="${L.tie}" stroke-width="5" stroke-linecap="round"/>`;
-  if(L.top==='knit') top=`<path d="M96 190q24 30 48 0Z" fill="${sk}"/><path d="M94 189q26 34 52 0" fill="none" stroke="#ffffff55" stroke-width="5"/>`;
-  const lapel = L.top==='knit' ? '' : both(`<path d="M90 189l30 50-16 14-26-58Z" fill="#00000026"/>`);
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" ${opt.size?`width="${opt.size}" height="${Math.round(opt.size*260/240)}"`:''} class="av" role="img" aria-label="${t.name} ${L.label}">
-<rect width="240" height="260" fill="${t.bg}"/>
-<circle cx="120" cy="118" r="96" fill="#ffffff66"/>
-${back}
-<path d="${t.boss?'M12 260c0-56 46-72 108-72s108 16 108 72Z':'M26 260c0-52 40-70 94-70s94 18 94 70Z'}" fill="${L.suit}"/>
-${top}${lapel}
-<path d="M103 150h34v34a17 17 0 0 1-34 0Z" fill="${sd}"/>
-${both(`<circle cx="71" cy="114" r="10" fill="${sk}"/>`)}
-<ellipse cx="120" cy="108" rx="49" ry="57" fill="${sk}"/>
-${L.earring?both(`<circle cx="70" cy="128" r="3.4" fill="#e0a526"/>`):''}
-${t.old?`<path d="M102 76q18-5 36 0M106 68q14-3 28 0" fill="none" stroke="${sd}" stroke-width="2" stroke-linecap="round"/>`+both(`<path d="M80 104l-6-3M80 110l-7 1M97 128q-5 9-1 18" fill="none" stroke="${sd}" stroke-width="2" stroke-linecap="round"/>`):''}
-${t.boss?both(`<path d="M97 128q-5 9-1 18M92 99l-4-6" fill="none" stroke="${sd}" stroke-width="2" stroke-linecap="round"/>`):''}
-${t.blush?both(`<ellipse cx="88" cy="128" rx="9" ry="6" fill="#f08a7a" opacity=".38"/>`):''}
-${front}
-${t.boss?both(`<path d="M70 104q-3-22 8-34q-1 18-3 34Z" fill="#b9bcc4" opacity=".85"/>`)+`<circle cx="84" cy="222" r="5" fill="#d9b24a" stroke="#8a6d1f" stroke-width="1.5"/>`:''}
-${both(`<path d="${brow}" fill="none" stroke="${t.old?hc:ink}" stroke-width="${t.boss?6:4.2}" stroke-linecap="round"/>`)}
-<g class="eyes">${both(eye)}</g>
-${L.glasses?both(`<rect x="84" y="96" width="32" height="25" rx="8" fill="#ffffff40" stroke="${ink}" stroke-width="2.6"/>`)+`<path d="M116 106q4-3 8 0M84 105l-13-3M156 105l13-3" fill="none" stroke="${ink}" stroke-width="2.6"/>`:''}
-<path d="M120 114q-5 13 2 15" fill="none" stroke="${sd}" stroke-width="3" stroke-linecap="round"/>
-${L.beard?`<path d="M104 136q16-8 32 0q-16 5-32 0Z" fill="${hc}"/>`:''}
-<g class="m-closed">${mouth}</g>
-${opt.still?'':`<ellipse class="m-open" cx="120" cy="145" rx="9.5" ry="7.5" fill="#6b2420"/>`}
-</svg>`;
-}
+const photo=iv=>{const L=look(iv);return `<img src="${L.src}" alt="${L.t.name} ${L.label}" draggable="false">`};
 
 /* ---------- 상태 저장 ---------- */
-const KEY='interviewer-worksheet-v2';
+const KEY='interviewer-worksheet-v3';
 const newSeed=()=>Math.floor(Math.random()*1e9);
 let state={panel:[{type:'boss',gender:'m',seed:newSeed()},{type:'boss',gender:'f',seed:newSeed()}],questions:'',order:'seq',speed:'1',timer:'0',text:'show',greet:'on',name:''};
 try{const s=JSON.parse(localStorage.getItem(KEY)); if(s&&Array.isArray(s.panel)&&s.panel.length) state=Object.assign(state,s);}catch(e){}
@@ -440,7 +362,7 @@ function speak(text,iv,onstart,onend){
   utter=u;                      /* 참조를 잡아 두지 않으면 크롬에서 onend가 빠질 수 있다 */
   setTimeout(()=>{ if(my===speakToken) synth.speak(u); },80);
 }
-function hush(){ speakToken++; synth&&synth.cancel(); document.querySelectorAll('.av.talking').forEach(e=>e.classList.remove('talking')); }
+function hush(){ speakToken++; const ss=document.getElementById('seats'); ss&&ss.classList.remove('speaking'); synth&&synth.cancel(); document.querySelectorAll('.talking').forEach(e=>e.classList.remove('talking')); }
 
 /* ---------- 1단계 ---------- */
 function renderPanel(){
@@ -448,24 +370,22 @@ function renderPanel(){
   state.panel.forEach((iv,i)=>{
     const L=look(iv), t=L.t, el=document.createElement('div'); el.className='iv';
     el.innerHTML=`${state.panel.length>1?`<button class="x" data-a="del" aria-label="면접관 빼기">✕</button>`:''}
-      <div class="pic">${avatarSVG(iv)}</div>
+      <div class="pic">${photo(iv)}</div>
       <h3>${t.name}</h3><div class="nm">${L.label} · ${L.male?'남자':'여자'} 목소리</div>
       <div class="chips" role="group" aria-label="유형">${TYPE_KEYS.map(k=>`<button data-a="type" data-k="${k}" aria-pressed="${k===iv.type}">${TYPES[k].name.replace(' 면접관','')}</button>`).join('')}</div>
       <div class="tip">${t.desc}<br><b>이럴 땐 이렇게</b> ${t.tip}</div>
       <div class="row">
-        <button class="btn small" data-a="roll">🎲 새 얼굴</button>
-        <button class="btn ghost small" data-a="gender">${L.male?'👩 여자로':'👨 남자로'}</button>
+        <button class="btn small" data-a="gender">${L.male?'👩 여자로':'👨 남자로'}</button>
         <button class="btn ghost small" data-a="hear">🔊 목소리</button>
-        <button class="btn ghost small" data-a="png">⬇ 그림 저장</button>
+        <button class="btn ghost small" data-a="png">⬇ 사진 저장</button>
       </div>`;
     el.addEventListener('click',e=>{
       const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a;
-      if(a==='hear'){ const av=el.querySelector('.av'); speak(t.greet,iv,()=>av.classList.add('talking'),()=>av.classList.remove('talking')); return; }
+      if(a==='hear'){ const av=el.querySelector('.pic'); speak(t.greet,iv,()=>av.classList.add('talking'),()=>av.classList.remove('talking')); return; }
       if(a==='png'){ savePNG(iv); return; }
       hush();
       if(a==='del') state.panel.splice(i,1);
       if(a==='type') iv.type=b.dataset.k;
-      if(a==='roll') iv.seed=newSeed();
       if(a==='gender') iv.gender=L.male?'f':'m';
       save(); renderPanel();
     });
@@ -479,11 +399,7 @@ function renderPanel(){
   }
 }
 function savePNG(iv){
-  const L=look(iv), svg=avatarSVG(iv,{still:true,size:720});
-  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'})), img=new Image();
-  img.onload=()=>{ const c=document.createElement('canvas'); c.width=720; c.height=780; c.getContext('2d').drawImage(img,0,0,720,780); URL.revokeObjectURL(url);
-    c.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`면접관_${L.t.name.replace(/ /g,'')}_${L.label.replace(' ','')}.png`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }); };
-  img.src=url;
+  const L=look(iv), a=document.createElement('a'); a.href=L.src; a.download=`면접관_${L.t.name.replace(/ /g,'')}_${L.male?'남':'여'}.jpg`; a.click();
 }
 
 /* ---------- 2단계 ---------- */
@@ -516,16 +432,15 @@ function startInterview(){
   if(state.order==='shuffle') for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]];}
   S={list,idx:-1,ans:list.map(()=>({memo:'',rate:''})),phase:'greet',show:state.text==='show',left:0};
   const seats=$('seats'); seats.className='seats'+(state.panel.length===1?' one':'');
-  seats.innerHTML=state.panel.map((iv,i)=>`<div class="seat" data-i="${i}"><span class="tag">${look(iv).label}</span>${avatarSVG(iv)}</div>`).join('');
+  seats.innerHTML=state.panel.map((iv,i)=>`<div class="seat" data-i="${i}">${photo(iv)}<span class="tag">${look(iv).t.name.replace(' 면접관','')} · ${look(iv).label}<span class="wave"><i></i><i></i><i></i></span></span></div>`).join('');
   show(3);
   if(state.greet==='on') say(TYPES[state.panel[0].type].greet,0,()=>ask(0)); else ask(0);
   paint();
 }
 function say(text,pi,then){
-  const seat=$('seats').children[pi], av=seat.querySelector('.av');
-  [...$('seats').children].forEach(s=>s.classList.toggle('speaker',s===seat));
+  const seat=$('seats').children[pi], av=seat, all=$('seats');
   S.phase = S.phase==='greet'||S.phase==='bye' ? S.phase : 'ask'; paint();
-  speak(text,state.panel[pi],()=>av.classList.add('talking'),()=>{av.classList.remove('talking'); then&&then();});
+  speak(text,state.panel[pi],()=>{all.classList.add('speaking');av.classList.add('talking');},()=>{all.classList.remove('speaking');av.classList.remove('talking'); then&&then();});
 }
 function ask(i){
   stopTimer(); S.idx=i; S.phase='ask';
@@ -557,7 +472,7 @@ function paint(){
   $('st-toggle').hidden=!inQ; $('st-toggle').textContent=S.show?'글자 숨기기':'글자 보기';
   $('b-prev').disabled=i<=0||S.phase==='bye'; $('b-replay').disabled=!inQ; $('b-next').disabled=i<0||S.phase==='bye';
   $('b-next').textContent = i>=n-1 ? '면접 마치기 ✔' : '다음 질문 ▶';
-  $('memo').disabled=!inQ;
+  $('memo').disabled=!inQ; $('b-memo').disabled=!inQ; if(!inQ) $('minebox').hidden=true;
 }
 function paintRate(){ const v=S&&S.idx>=0?S.ans[S.idx].rate:''; [...$('rate').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v)); }
 function next(){ if(!S||S.idx<0||S.phase==='bye') return; if(S.idx>=S.list.length-1) finish(); else ask(S.idx+1); }
@@ -571,6 +486,8 @@ function finish(){
 function initStep3(){
   $('b-next').onclick=next; $('b-prev').onclick=prev; $('b-replay').onclick=replay;
   $('st-toggle').onclick=()=>{S.show=!S.show;paint();};
+  $('b-memo').onclick=()=>{ const m=$('minebox'); m.hidden=!m.hidden; if(!m.hidden) $('memo').focus(); };
+  $('b-full').onclick=()=>{ const d=document; if(d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen().catch(()=>{}); };
   $('memo').addEventListener('input',()=>{ if(S&&S.idx>=0) S.ans[S.idx].memo=$('memo').value; });
   $('rate').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!S||S.idx<0) return; const a=S.ans[S.idx]; a.rate=a.rate===b.dataset.v?'':b.dataset.v; paintRate(); });
   $('b-quit').onclick=()=>{ if(confirm('면접을 그만하고 돌아보기로 갈까요?')){ hush(); stopTimer(); review(); } };
@@ -585,7 +502,7 @@ const RATE={good:'😀 잘했어요',soso:'🙂 보통이에요',again:'💪 다
 function review(){
   hush(); stopTimer(); show(4);
   const d=new Date(); if(!$('r-date').value) $('r-date').value=`${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.`;
-  $('r-who').innerHTML=state.panel.map(iv=>{const L=look(iv);return `<div>${avatarSVG(iv,{still:true})}<span>${L.t.name}<br>${L.label}</span></div>`}).join('');
+  $('r-who').innerHTML=state.panel.map(iv=>{const L=look(iv);return `<div>${photo(iv)}<span>${L.t.name}<br>${L.label}</span></div>`}).join('');
   if(!S){ $('r-body').innerHTML='<p class="hint">아직 면접 연습을 하지 않았어요. ② 질문에서 「면접 시작하기」를 눌러 주세요.</p>'; return; }
   $('r-body').innerHTML=`<table><thead><tr><th>번호</th><th>질문</th><th>내 대답 메모</th><th>스스로 점검</th></tr></thead><tbody>${
     S.list.map((q,i)=>`<tr><td class="n">${i+1}</td><td>${esc(q)}</td><td><textarea data-i="${i}" aria-label="질문 ${i+1} 메모">${esc(S.ans[i].memo)}</textarea></td><td class="r">${RATE[S.ans[i].rate]}</td></tr>`).join('')}</tbody></table>`;
@@ -594,7 +511,8 @@ function review(){
 
 /* ---------- 공통 ---------- */
 function show(n){
-  if(n!==3){ hush(); stopTimer(); }
+  if(n!==3){ hush(); stopTimer(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
+  document.body.classList.toggle('instage',n===3);
   document.querySelectorAll('section.step').forEach(s=>s.classList.toggle('on',s.id==='s'+n));
   document.querySelectorAll('.steps button').forEach(b=>b.dataset.go==n?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
   window.scrollTo({top:0});
