@@ -163,7 +163,7 @@ td textarea{border:0;padding:0;min-height:54px;border-radius:0}
   <!-- 1 -->
   <section class="step card" id="s1">
     <p class="lead">어떤 면접관을 만날까요?</p>
-    <p class="hint">유형과 남/여를 고르면 그에 맞는 면접관 사진이 나옵니다. 면접관은 3명까지 앉힐 수 있고, 면접 때는 인원수만큼 화면을 가득 채웁니다.</p>
+    <p class="hint">유형과 남/여를 고르고 「새 얼굴」을 누르면 같은 유형의 다른 면접관으로 바뀝니다. 면접관은 3명까지 앉힐 수 있고, 면접 때는 인원수만큼 화면을 가득 채웁니다.</p>
     <div class="panel" id="panel"></div>
     <div class="foot"><span></span><button class="btn" data-go="2">다음: 질문 넣기 ▶</button></div>
   </section>
@@ -308,10 +308,11 @@ const TYPE_KEYS = Object.keys(TYPES);
 const SURN  = ['김','이','박','최','정','강','조','윤','장','임','한','오','서','신'];
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const at=(v,arr)=>arr[Math.floor(v*arr.length)%arr.length];
+const FACES=3;   /* 유형·성별마다 준비된 얼굴 수: 이름_성별.jpg, …2.jpg, …3.jpg */
 function look(iv){
   const r=rng(iv.seed), v=[r(),r()], t=TYPES[iv.type];
   const title = t.boss ? at(v[0],['전무','상무','본부장','이사']) : t.old ? at(v[0],['사장','이사','대표']) : iv.type==='bright' ? at(v[0],['대리','주임','매니저']) : at(v[0],['부장','팀장','과장','실장']);
-  return {t, male:iv.gender==='m', label:at(v[1],SURN)+' '+title, src:`img/${iv.type}_${iv.gender==='m'?'m':'f'}.jpg`};
+  return {t, male:iv.gender==='m', label:at(v[1],SURN)+' '+title, src:`img/${iv.type}_${iv.gender==='m'?'m':'f'}${(iv.face|0)%FACES?(iv.face|0)%FACES+1:''}.jpg`};
 }
 const photo=iv=>{const L=look(iv);return `<img src="${L.src}" alt="${L.t.name} ${L.label}" draggable="false">`};
 
@@ -375,7 +376,8 @@ function renderPanel(){
       <div class="chips" role="group" aria-label="유형">${TYPE_KEYS.map(k=>`<button data-a="type" data-k="${k}" aria-pressed="${k===iv.type}">${TYPES[k].name.replace(' 면접관','')}</button>`).join('')}</div>
       <div class="tip">${t.desc}<br><b>이럴 땐 이렇게</b> ${t.tip}</div>
       <div class="row">
-        <button class="btn small" data-a="gender">${L.male?'👩 여자로':'👨 남자로'}</button>
+        <button class="btn small" data-a="roll">🎲 새 얼굴</button>
+        <button class="btn ghost small" data-a="gender">${L.male?'👩 여자로':'👨 남자로'}</button>
         <button class="btn ghost small" data-a="hear">🔊 목소리</button>
         <button class="btn ghost small" data-a="png">⬇ 사진 저장</button>
       </div>`;
@@ -386,6 +388,7 @@ function renderPanel(){
       hush();
       if(a==='del') state.panel.splice(i,1);
       if(a==='type') iv.type=b.dataset.k;
+      if(a==='roll'){ iv.face=((iv.face|0)+1)%FACES; iv.seed=newSeed(); }
       if(a==='gender') iv.gender=L.male?'f':'m';
       save(); renderPanel();
     });
@@ -394,7 +397,7 @@ function renderPanel(){
   if(state.panel.length<3){
     const add=document.createElement('button'); add.className='addiv'; add.textContent='＋ 면접관 한 명 더';
     add.onclick=()=>{ const used=state.panel.map(p=>p.type); const k=TYPE_KEYS.find(x=>!used.includes(x))||'blank';
-      state.panel.push({type:k,gender:Math.random()<.5?'m':'f',seed:newSeed()}); save(); renderPanel(); };
+      state.panel.push({type:k,gender:Math.random()<.5?'m':'f',seed:newSeed(),face:Math.floor(Math.random()*FACES)}); save(); renderPanel(); };
     box.appendChild(add);
   }
 }
