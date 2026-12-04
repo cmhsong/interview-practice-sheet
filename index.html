@@ -176,7 +176,7 @@ td textarea{border:0;padding:0;min-height:54px;border-radius:0}
     <div class="panel" id="panel"></div>
     <input type="file" id="upfile" accept="image/*" hidden>
     <p class="hint" id="voiceinfo" style="margin:14px 0 0"></p>
-    <p class="hint" style="margin:14px 0 0">📷 「내 사진 넣기」로 올린 사진은 인터넷으로 보내지 않고 <b>이 기기의 브라우저에만</b> 저장됩니다. 얼굴이 정면으로 크게 나온 사진일수록 눈과 입이 자연스럽게 움직입니다. 다른 사람의 사진은 꼭 허락을 받고 사용하세요.</p>
+    <p class="hint" style="margin:14px 0 0">📷 「내 사진 넣기」로 올린 사진은 인터넷으로 보내지 않고 <b>이 기기의 브라우저에만</b> 저장됩니다. 사진은 올린 면접관에게만 적용되며(면접관마다 3장까지), 면접관마다 따로 넣을 수 있습니다. 얼굴이 정면으로 크게 나온 사진일수록 눈과 입이 자연스럽게 움직입니다. 다른 사람의 사진은 꼭 허락을 받고 사용하세요.</p>
     <div class="foot"><span></span><button class="btn" data-go="2">다음: 질문 넣기 ▶</button></div>
   </section>
 
@@ -370,7 +370,11 @@ const newSeed=()=>Math.floor(Math.random()*1e9);
 let state={panel:[{type:'boss',gender:'m',seed:newSeed()},{type:'boss',gender:'f',seed:newSeed()}],questions:'',order:'seq',speed:'1',timer:'0',text:'show',greet:'on',name:''};
 try{const s=JSON.parse(localStorage.getItem(KEY)); if(s&&Array.isArray(s.panel)&&s.panel.length) state=Object.assign(state,s);}catch(e){}
 state.panel=state.panel.filter(p=>TYPES[p.type]).slice(0,3); if(!state.panel.length) state.panel=[{type:'boss',gender:'m',seed:newSeed()}];
-state.panel.forEach(p=>{ if(p.photo&&!customs.some(c=>c.id===p.photo)) delete p.photo; });
+const newUid=()=>'i'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
+state.panel.forEach(p=>{ if(!p.uid) p.uid=newUid(); });
+customs.forEach(c=>{ if(!c.owner){ const p=state.panel.find(p=>p.photo===c.id); if(p) c.owner=p.uid; } });
+customs=customs.filter(c=>state.panel.some(p=>p.uid===c.owner));
+state.panel.forEach(p=>{ if(p.photo&&!customs.some(c=>c.id===p.photo&&c.owner===p.uid)) delete p.photo; });
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -425,7 +429,7 @@ function hush(){ speakToken++; const ss=document.getElementById('seats'); ss&&ss
 function renderPanel(){
   const box=$('panel'); box.innerHTML='';
   state.panel.forEach((iv,i)=>{
-    const L=look(iv), t=L.t, el=document.createElement('div'); el.className='iv';
+    const L=look(iv), t=L.t, el=document.createElement('div'), mine=customs.filter(c=>c.owner===iv.uid); el.className='iv';
     el.innerHTML=`${state.panel.length>1?`<button class="x" data-a="del" aria-label="면접관 빼기">✕</button>`:''}
       <div class="pic">${photo(iv)}</div>
       <h3>${t.name}</h3><div class="nm">${L.label} · ${L.male?'남자':'여자'} ${ageOf(iv)}대 목소리<br>${TONES[iv.type].n}</div>
@@ -440,7 +444,7 @@ function renderPanel(){
       </div>
       <label class="agesel">목소리 나이 <select data-age aria-label="목소리 나이">${[['','사진에 맞춤'],[20,'20대'],[30,'30대'],[40,'40대'],[50,'50대'],[60,'60대'],[70,'70대']].map(([v,n])=>`<option value="${v}" ${String(iv.age||'')===String(v)?'selected':''}>${n}</option>`).join('')}</select></label>
       <div class="upmsg" role="status"></div>
-      ${customs.length?`<div class="myphotos"><span>넣은 사진</span>${customs.map(c=>`<span class="ph"><button class="use" data-a="use" data-id="${c.id}" aria-pressed="${iv.photo===c.id}" aria-label="이 사진 쓰기"><img src="${c.data}" alt=""></button><button class="rm" data-a="rm" data-id="${c.id}" aria-label="사진 지우기">✕</button></span>`).join('')}${L.custom?'<button class="btn ghost small" data-a="stock">기본 사진으로</button>':''}</div>`:''}`;
+      ${mine.length?`<div class="myphotos"><span>이 면접관 사진</span>${mine.map(c=>`<span class="ph"><button class="use" data-a="use" data-id="${c.id}" aria-pressed="${iv.photo===c.id}" aria-label="이 사진 쓰기"><img src="${c.data}" alt=""></button><button class="rm" data-a="rm" data-id="${c.id}" aria-label="사진 지우기">✕</button></span>`).join('')}${L.custom?'<button class="btn ghost small" data-a="stock">기본 사진으로</button>':''}</div>`:''}`;
     el.addEventListener('click',e=>{
       const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a;
       if(a==='hear'){ const av=el.querySelector('.pic'); speak(t.greet,iv,()=>av.classList.add('talking'),()=>av.classList.remove('talking')); return; }
@@ -450,7 +454,7 @@ function renderPanel(){
       if(a==='stock') delete iv.photo;
       if(a==='rm'){ if(!confirm('이 사진을 지울까요?')) return; customs=customs.filter(c=>c.id!==b.dataset.id); state.panel.forEach(p=>{ if(p.photo===b.dataset.id) delete p.photo; }); saveCustoms(); }
       hush();
-      if(a==='del') state.panel.splice(i,1);
+      if(a==='del'){ state.panel.splice(i,1); customs=customs.filter(c=>c.owner!==iv.uid); saveCustoms(); }
       if(a==='type') iv.type=b.dataset.k;
       if(a==='roll'){ if(iv.photo) delete iv.photo; else iv.face=((iv.face|0)+1)%FACES; iv.seed=newSeed(); }
       if(a==='gender') iv.gender=L.male?'f':'m';
@@ -462,7 +466,7 @@ function renderPanel(){
   if(state.panel.length<3){
     const add=document.createElement('button'); add.className='addiv'; add.textContent='＋ 면접관 한 명 더';
     add.onclick=()=>{ const used=state.panel.map(p=>p.type); const k=TYPE_KEYS.find(x=>!used.includes(x))||'blank';
-      state.panel.push({type:k,gender:Math.random()<.5?'m':'f',seed:newSeed(),face:Math.floor(Math.random()*FACES)}); save(); renderPanel(); };
+      state.panel.push({uid:newUid(),type:k,gender:Math.random()<.5?'m':'f',seed:newSeed(),face:Math.floor(Math.random()*FACES)}); save(); renderPanel(); };
     box.appendChild(add);
   }
 }
@@ -509,7 +513,8 @@ $('upfile').addEventListener('change',async e=>{
   T.msg.textContent='⏳ 사진에서 얼굴을 찾는 중… (처음에는 조금 걸려요)';
   try{
     const {c,modelFailed}=await makeCustom(file);
-    customs.push(c); if(customs.length>8) customs.shift();
+    c.owner=T.iv.uid; customs.push(c);
+    const own=customs.filter(x=>x.owner===c.owner); if(own.length>3) customs=customs.filter(x=>x!==own[0]);   /* 면접관마다 3장까지 */
     T.iv.photo=c.id; const kept=saveCustoms(); save(); renderPanel();
     const notes=[];
     if(modelFailed) notes.push('얼굴 인식 도구를 불러오지 못해 움직임 없이 사진만 넣었습니다. 인터넷 연결을 확인한 뒤 다시 올려 보세요.');
