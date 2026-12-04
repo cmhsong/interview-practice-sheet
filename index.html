@@ -90,7 +90,10 @@ textarea{width:100%;border:2px solid var(--line);border-radius:12px;padding:12px
 body.instage{overflow:hidden}
 .seats{position:absolute;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px}
 @media(orientation:portrait){.seats{grid-auto-flow:row;grid-auto-rows:1fr}}
-.seat{position:relative;overflow:hidden;background:#1b222c}
+.seat{position:relative;overflow:hidden;background:#1b222c;cursor:pointer}
+.seat:focus-visible{outline:4px solid #fff;outline-offset:-4px}
+.seat:hover .tag{background:var(--main)}
+.pickhint{font-size:.82rem;color:#c9d2dc;margin-top:8px}
 .seat img,.seat canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 14%;transition:filter .3s,transform .6s}
 .seats.speaking .seat:not(.talking) canvas{filter:brightness(.45) saturate(.7)}
 .seat.talking canvas{transform:scale(1.03)}
@@ -243,6 +246,7 @@ td textarea{border:0;padding:0;min-height:54px;border-radius:0}
           <button class="btn ghost small" id="st-toggle"></button>
         </div>
       </div>
+      <p class="pickhint" id="pickhint">👆 「다음 질문」은 면접관이 순서대로 묻고, 면접관 사진을 누르면 그 면접관이 다음 질문을 합니다.</p>
       <div class="ctrl">
         <button class="btn ghost" id="b-prev">◀ 이전</button>
         <button class="btn ghost" id="b-replay">🔊 다시 듣기</button>
@@ -558,9 +562,9 @@ function startInterview(){
   if(!qs.length){ alert('질문을 한 개 이상 써 주세요.'); $('qtext').focus(); return; }
   let list=qs.slice();
   if(state.order==='shuffle') for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]];}
-  S={list,idx:-1,ans:list.map(()=>({memo:'',rate:''})),phase:'greet',show:state.text==='show',left:0};
+  S={list,idx:-1,ans:list.map(()=>({memo:'',rate:''})),phase:'greet',show:state.text==='show',left:0,askers:[]};
   const seats=$('seats'); seats.className='seats'+(state.panel.length===1?' one':'');
-  seats.innerHTML=state.panel.map((iv,i)=>`<div class="seat" data-i="${i}"><canvas role="img" aria-label="${look(iv).t.name} ${look(iv).label}"></canvas><span class="tag">${look(iv).t.name.replace(' 면접관','')} · ${look(iv).label}<span class="wave"><i></i><i></i><i></i></span></span></div>`).join('');
+  seats.innerHTML=state.panel.map((iv,i)=>`<div class="seat" data-i="${i}" role="button" tabindex="0" title="누르면 이 면접관이 다음 질문을 합니다"><canvas role="img" aria-label="${look(iv).t.name} ${look(iv).label}"></canvas><span class="tag">${look(iv).t.name.replace(' 면접관','')} · ${look(iv).label}<span class="wave"><i></i><i></i><i></i></span></span></div>`).join('');
   show(3);
   startFaces();
   if(state.greet==='on') say(TYPES[state.panel[0].type].greet,0,()=>ask(0)); else ask(0);
@@ -572,7 +576,17 @@ function say(text,pi,then){
   S.phase = S.phase==='greet'||S.phase==='bye' ? S.phase : 'ask'; paint();
   speak(text,state.panel[pi],()=>{[...all.children].forEach(x=>x.classList.toggle('talking',x===av));all.classList.add('speaking');},()=>{all.classList.remove('speaking');av.classList.remove('talking'); then&&then();});
 }
-const whoAsks=i=>i%state.panel.length;   /* 면접관이 한 명씩 차례로 질문 */
+/* 질문자: 정해진 적이 있으면(다시 듣기·이전) 그대로, 없으면 바로 앞 질문자의 다음 사람 — 순서대로 한 명씩 */
+function whoAsks(i){
+  if(S.askers[i]==null) S.askers[i] = i===0 ? 0 : (whoAsks(i-1)+1)%state.panel.length;
+  return S.askers[i];
+}
+/* 면접관을 누르면 그 면접관이 다음 질문을 한다 */
+function askBy(pi){
+  if(!S||S.phase==='bye'||!(pi>=0&&pi<state.panel.length)) return;
+  const ni=S.idx+1; if(ni>=S.list.length) return;      /* 남은 질문이 없으면 「면접 마치기」로 끝낸다 */
+  S.askers.length=ni; S.askers[ni]=pi; ask(ni);         /* 이후 질문은 이 사람 다음 순서로 이어진다 */
+}
 function ask(i){
   stopTimer(); S.idx=i; S.phase='ask';
   $('memo').value=S.ans[i].memo; paintRate();
@@ -603,6 +617,7 @@ function paint(){
   $('st-toggle').hidden=!inQ; $('st-toggle').textContent=S.show?'글자 숨기기':'글자 보기';
   $('b-prev').disabled=i<=0||S.phase==='bye'; $('b-replay').disabled=!inQ; $('b-next').disabled=i<0||S.phase==='bye';
   $('b-next').textContent = i>=n-1 ? '면접 마치기 ✔' : '다음 질문 ▶';
+  $('pickhint').hidden = state.panel.length<2 || S.phase==='bye' || i>=n-1;
   $('memo').disabled=!inQ; $('b-memo').disabled=!inQ; if(!inQ) $('minebox').hidden=true;
 }
 function paintRate(){ const v=S&&S.idx>=0?S.ans[S.idx].rate:''; [...$('rate').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v)); }
@@ -615,6 +630,8 @@ function finish(){
   else review();
 }
 function initStep3(){
+  $('seats').addEventListener('click',e=>{ const seat=e.target.closest('.seat'); if(seat) askBy(+seat.dataset.i); });
+  $('seats').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ const seat=e.target.closest('.seat'); if(seat){ e.preventDefault(); askBy(+seat.dataset.i); } } });
   $('b-next').onclick=next; $('b-prev').onclick=prev; $('b-replay').onclick=replay;
   $('st-toggle').onclick=()=>{S.show=!S.show;paint();};
   $('b-memo').onclick=()=>{ const m=$('minebox'); m.hidden=!m.hidden; if(!m.hidden) $('memo').focus(); };
