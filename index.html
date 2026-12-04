@@ -58,6 +58,13 @@ section.step.on{display:block}
 .tip{background:#f3f6fa;border-radius:12px;padding:10px 12px;font-size:.88rem;margin-bottom:10px}
 .tip b{color:var(--main)}
 .iv .x{position:absolute;top:8px;right:8px;border:0;background:#eef0f3;border-radius:50%;width:34px;height:34px;font-weight:800;color:var(--sub)}
+.myphotos{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:.82rem;color:var(--sub)}
+.myphotos .ph{position:relative;width:52px;height:52px}
+.myphotos .ph button.use{width:52px;height:52px;padding:0;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.myphotos .ph button.use[aria-pressed="true"]{border-color:var(--accent);border-width:3px}
+.myphotos .ph img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
+.myphotos .ph button.rm{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:0;background:#444;color:#fff;font-size:.7rem;line-height:1;padding:0}
+.upmsg{font-size:.85rem;margin-top:8px;color:var(--main);font-weight:700;min-height:1.2em}
 .addiv{border:2px dashed #b9c3ce;border-radius:var(--r);background:transparent;min-height:200px;font-weight:800;color:var(--sub);font-size:1.05rem}
 .addiv:hover{background:#fff}
 
@@ -163,8 +170,10 @@ td textarea{border:0;padding:0;min-height:54px;border-radius:0}
   <!-- 1 -->
   <section class="step card" id="s1">
     <p class="lead">어떤 면접관을 만날까요?</p>
-    <p class="hint">유형과 남/여를 고르고 「새 얼굴」을 누르면 같은 유형의 다른 면접관으로 바뀝니다. 면접관은 3명까지 앉힐 수 있고, 면접 때는 인원수만큼 화면을 가득 채웁니다.</p>
+    <p class="hint">유형과 남/여를 고르고 「새 얼굴」을 누르면 같은 유형의 다른 면접관으로 바뀝니다. 「내 사진 넣기」로 직접 사진을 올려 면접관을 만들 수도 있습니다. 면접관은 3명까지 앉힐 수 있고, 면접 때는 인원수만큼 화면을 가득 채웁니다.</p>
     <div class="panel" id="panel"></div>
+    <input type="file" id="upfile" accept="image/*" hidden>
+    <p class="hint" style="margin:14px 0 0">📷 「내 사진 넣기」로 올린 사진은 인터넷으로 보내지 않고 <b>이 기기의 브라우저에만</b> 저장됩니다. 얼굴이 정면으로 크게 나온 사진일수록 눈과 입이 자연스럽게 움직입니다. 다른 사람의 사진은 꼭 허락을 받고 사용하세요.</p>
     <div class="foot"><span></span><button class="btn" data-go="2">다음: 질문 넣기 ▶</button></div>
   </section>
 
@@ -309,11 +318,16 @@ const TYPE_KEYS = Object.keys(TYPES);
 const SURN  = ['김','이','박','최','정','강','조','윤','장','임','한','오','서','신'];
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const at=(v,arr)=>arr[Math.floor(v*arr.length)%arr.length];
+/* 직접 올린 사진: [{id,data(JPEG dataURL),meta(눈·입 좌표 또는 null)}] — 이 기기 localStorage 에만 저장 */
+const PKEY='interviewer-worksheet-photos';
+let customs=[]; try{ customs=JSON.parse(localStorage.getItem(PKEY))||[]; }catch(e){}
+const saveCustoms=()=>{ try{ localStorage.setItem(PKEY,JSON.stringify(customs)); return true; }catch(e){ return false; } };
 const FACES=3;   /* 유형·성별마다 준비된 얼굴 수: 이름_성별.jpg, …2.jpg, …3.jpg */
 function look(iv){
   const r=rng(iv.seed), v=[r(),r()], t=TYPES[iv.type];
   const title = t.boss ? at(v[0],['전무','상무','본부장','이사']) : t.old ? at(v[0],['사장','이사','대표']) : iv.type==='bright' ? at(v[0],['대리','주임','매니저']) : at(v[0],['부장','팀장','과장','실장']);
-  return {t, male:iv.gender==='m', label:at(v[1],SURN)+' '+title, src:`img/${iv.type}_${iv.gender==='m'?'m':'f'}${(iv.face|0)%FACES?(iv.face|0)%FACES+1:''}.jpg`};
+  const key=`${iv.type}_${iv.gender==='m'?'m':'f'}${(iv.face|0)%FACES?(iv.face|0)%FACES+1:''}`, c=iv.photo&&customs.find(x=>x.id===iv.photo);
+  return {t, male:iv.gender==='m', label:at(v[1],SURN)+' '+title, custom:!!c, src:c?c.data:`img/${key}.jpg`, meta:c?c.meta:(typeof FACE_META==='object'?FACE_META[key]:null)};
 }
 const photo=iv=>{const L=look(iv);return `<img src="${L.src}" alt="${L.t.name} ${L.label}" draggable="false">`};
 
@@ -323,6 +337,7 @@ const newSeed=()=>Math.floor(Math.random()*1e9);
 let state={panel:[{type:'boss',gender:'m',seed:newSeed()},{type:'boss',gender:'f',seed:newSeed()}],questions:'',order:'seq',speed:'1',timer:'0',text:'show',greet:'on',name:''};
 try{const s=JSON.parse(localStorage.getItem(KEY)); if(s&&Array.isArray(s.panel)&&s.panel.length) state=Object.assign(state,s);}catch(e){}
 state.panel=state.panel.filter(p=>TYPES[p.type]).slice(0,3); if(!state.panel.length) state.panel=[{type:'boss',gender:'m',seed:newSeed()}];
+state.panel.forEach(p=>{ if(p.photo&&!customs.some(c=>c.id===p.photo)) delete p.photo; });
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -381,15 +396,22 @@ function renderPanel(){
         <button class="btn ghost small" data-a="gender">${L.male?'👩 여자로':'👨 남자로'}</button>
         <button class="btn ghost small" data-a="hear">🔊 목소리</button>
         <button class="btn ghost small" data-a="png">⬇ 사진 저장</button>
-      </div>`;
+        <button class="btn accent small" data-a="up">📷 내 사진 넣기</button>
+      </div>
+      <div class="upmsg" role="status"></div>
+      ${customs.length?`<div class="myphotos"><span>넣은 사진</span>${customs.map(c=>`<span class="ph"><button class="use" data-a="use" data-id="${c.id}" aria-pressed="${iv.photo===c.id}" aria-label="이 사진 쓰기"><img src="${c.data}" alt=""></button><button class="rm" data-a="rm" data-id="${c.id}" aria-label="사진 지우기">✕</button></span>`).join('')}${L.custom?'<button class="btn ghost small" data-a="stock">기본 사진으로</button>':''}</div>`:''}`;
     el.addEventListener('click',e=>{
       const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a;
       if(a==='hear'){ const av=el.querySelector('.pic'); speak(t.greet,iv,()=>av.classList.add('talking'),()=>av.classList.remove('talking')); return; }
       if(a==='png'){ savePNG(iv); return; }
+      if(a==='up'){ upTarget={iv,msg:el.querySelector('.upmsg')}; $('upfile').value=''; $('upfile').click(); return; }
+      if(a==='use') iv.photo=b.dataset.id;
+      if(a==='stock') delete iv.photo;
+      if(a==='rm'){ if(!confirm('이 사진을 지울까요?')) return; customs=customs.filter(c=>c.id!==b.dataset.id); state.panel.forEach(p=>{ if(p.photo===b.dataset.id) delete p.photo; }); saveCustoms(); }
       hush();
       if(a==='del') state.panel.splice(i,1);
       if(a==='type') iv.type=b.dataset.k;
-      if(a==='roll'){ iv.face=((iv.face|0)+1)%FACES; iv.seed=newSeed(); }
+      if(a==='roll'){ if(iv.photo) delete iv.photo; else iv.face=((iv.face|0)+1)%FACES; iv.seed=newSeed(); }
       if(a==='gender') iv.gender=L.male?'f':'m';
       save(); renderPanel();
     });
@@ -403,8 +425,57 @@ function renderPanel(){
   }
 }
 function savePNG(iv){
-  const L=look(iv), a=document.createElement('a'); a.href=L.src; a.download=`면접관_${L.t.name.replace(/ /g,'')}_${L.male?'남':'여'}.jpg`; a.click();
+  const L=look(iv), a=document.createElement('a'); a.href=L.src; a.download=`면접관_${L.t.name.replace(/ /g,'')}_${L.custom?'내사진':L.male?'남':'여'}.jpg`; a.click();
 }
+
+/* ---------- 내 사진으로 면접관 만들기 ---------- */
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MP_MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+let upTarget=null, lmPromise=null;
+/* 얼굴 인식 모델은 처음 사진을 올릴 때만 내려받는다. 사진 자체는 어디로도 보내지 않는다. */
+function landmarker(){
+  return lmPromise||(lmPromise=(async()=>{
+    const V=await import(MP+'/vision_bundle.mjs'), files=await V.FilesetResolver.forVisionTasks(MP+'/wasm');
+    return V.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MP_MODEL,delegate:'CPU'},runningMode:'IMAGE',numFaces:1});
+  })().catch(e=>{ lmPromise=null; throw e; }));
+}
+const EYE_IDX=[{u:[33,246,161,160,159,158,157,173,133],l:[33,7,163,144,145,153,154,155,133],iris:[468,469,471]},{u:[362,398,384,385,386,387,388,466,263],l:[362,382,381,380,374,373,390,249,263],iris:[473,474,476]}];
+const MU_IDX=[78,191,80,81,82,13,312,311,310,415,308], ML_IDX=[78,95,88,178,87,14,317,402,318,324,308];
+async function makeCustom(blob){
+  const url=URL.createObjectURL(blob), im=new Image(); im.src=url;
+  try{ await im.decode(); } finally { URL.revokeObjectURL(url); }
+  const sc=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)), W=Math.round(im.naturalWidth*sc), H=Math.round(im.naturalHeight*sc);
+  const work=document.createElement('canvas'); work.width=W; work.height=H; work.getContext('2d').drawImage(im,0,0,W,H);
+  let p=null, modelFailed=false;
+  try{ const r=(await landmarker()).detect(work); p=(r.faceLandmarks&&r.faceLandmarks[0])||null; }catch(e){ modelFailed=true; }
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  let cw, ch, cx, cy;
+  if(p){   /* 얼굴이 화면의 30% 높이, 눈이 위에서 1/3 지점에 오도록 3:4로 자른다 */
+    const faceH=(p[152].y-p[10].y)*H, eyeY=(p[468].y+p[473].y)/2*H, faceX=(p[234].x+p[454].x)/2*W;
+    ch=faceH/0.30; cw=ch*0.75; if(cw>W){ cw=W; ch=cw/0.75; } if(ch>H){ ch=H; cw=ch*0.75; }
+    cx=clamp(faceX-cw/2,0,W-cw); cy=clamp(eyeY-ch*0.33,0,H-ch);
+  } else { cw=Math.min(W,H*0.75); ch=cw/0.75; cx=(W-cw)/2; cy=(H-ch)*0.2; }
+  const OW=810, OH=1080, out=document.createElement('canvas'); out.width=OW; out.height=OH;
+  out.getContext('2d').drawImage(work,cx,cy,cw,ch,0,0,OW,OH);
+  let meta=null;
+  if(p){ const k=OW/cw, P=i=>[Math.round((p[i].x*W-cx)*k*10)/10, Math.round((p[i].y*H-cy)*k*10)/10];
+    meta={e:EYE_IDX.map(E=>({u:E.u.map(P),l:E.l.map(P),c:P(E.iris[0]),r:Math.round(Math.abs(p[E.iris[1]].x-p[E.iris[2]].x)*W*k*5)/10})),mu:MU_IDX.map(P),ml:ML_IDX.map(P),lip:P(17),chin:P(152)}; }
+  return {c:{id:'p'+Date.now().toString(36)+Math.floor(Math.random()*1e4), data:out.toDataURL('image/jpeg',0.85), meta}, modelFailed};
+}
+$('upfile').addEventListener('change',async e=>{
+  const file=e.target.files[0], T=upTarget; if(!file||!T) return;
+  T.msg.textContent='⏳ 사진에서 얼굴을 찾는 중… (처음에는 조금 걸려요)';
+  try{
+    const {c,modelFailed}=await makeCustom(file);
+    customs.push(c); if(customs.length>8) customs.shift();
+    T.iv.photo=c.id; const kept=saveCustoms(); save(); renderPanel();
+    const notes=[];
+    if(modelFailed) notes.push('얼굴 인식 도구를 불러오지 못해 움직임 없이 사진만 넣었습니다. 인터넷 연결을 확인한 뒤 다시 올려 보세요.');
+    else if(!c.meta) notes.push('사진에서 얼굴을 찾지 못해 움직임 없이 사진만 넣었습니다. 얼굴이 정면으로 크게 나온 사진을 써 보세요.');
+    if(!kept) notes.push('저장 공간이 부족해 이 사진은 창을 닫으면 사라집니다. 넣은 사진을 몇 장 지워 주세요.');
+    if(notes.length) alert(notes.join('\n\n'));
+  }catch(err){ T.msg.textContent='⚠️ 이 파일은 사진으로 열 수 없습니다. JPG나 PNG 사진을 골라 주세요.'; }
+});
 
 /* ---------- 2단계 ---------- */
 const SETS=[
@@ -600,7 +671,7 @@ class LiveFace{
 let faces=[], raf=0;
 function startFaces(){
   stopFaces();
-  faces=[...$('seats').children].map((seat,i)=>{ const L=look(state.panel[i]), key=L.src.replace(/^img\/|\.jpg$/g,''); return {seat,f:new LiveFace(seat.querySelector('canvas'),L.src,META[key])}; });
+  faces=[...$('seats').children].map((seat,i)=>{ const L=look(state.panel[i]); return {seat,f:new LiveFace(seat.querySelector('canvas'),L.src,L.meta)}; });
   const loop=now=>{ for(const x of faces) x.f.tick(now,x.seat.classList.contains('talking')); raf=requestAnimationFrame(loop); };
   raf=requestAnimationFrame(loop);
 }
