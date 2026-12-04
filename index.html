@@ -65,7 +65,8 @@ section.step.on{display:block}
 .myphotos .ph img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
 .myphotos .ph button.rm{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:0;background:#444;color:#fff;font-size:.7rem;line-height:1;padding:0}
 .agesel{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:.88rem;margin-top:10px}
-.agesel select{border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff}
+.agesel{white-space:nowrap}
+.agesel select{border:2px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;min-width:0;flex:1;font-size:.86rem}
 .upmsg{font-size:.85rem;margin-top:8px;color:var(--main);font-weight:700;min-height:1.2em}
 .addiv{border:2px dashed #b9c3ce;border-radius:var(--r);background:transparent;min-height:200px;font-weight:800;color:var(--sub);font-size:1.05rem}
 .addiv:hover{background:#fff}
@@ -321,8 +322,11 @@ const TYPE_KEYS = Object.keys(TYPES);
 /* ---------- 목소리: 나이와 억양 ---------- */
 /* 사진(유형·성별 공통, 얼굴 1·2·3번)의 나이대 */
 const AGES={boss:[50,60,50],kind:[40,30,50],strict:[40,50,30],blank:[30,50,20],careful:[40,50,30],bright:[30,20,30],senior:[60,70,60]};
-/* 나이대 → [목소리 높이, 빠르기] 배율: 젊을수록 높고 빠르게, 나이 들수록 낮고 느리게 */
-const AGE_FX={20:[1.15,1.07],30:[1.07,1.03],40:[1,1],50:[.92,.96],60:[.84,.9],70:[.76,.83]};
+/* 목소리 4종(남·여 각각): [이름, 느낌, 높이 배율, 빠르기 배율] */
+const VOICES={
+  m:[['청년','밝고 가벼운',1.13,1.06],['중년','차분하고 또렷한',1,1],['장년','굵고 낮은',.86,.95],['노년','느리고 깊은',.74,.84]],
+  f:[['청년','맑고 높은',1.15,1.06],['중년','부드럽고 또렷한',1.02,1],['장년','낮고 차분한',.9,.95],['노년','느리고 잔잔한',.8,.84]]
+};
 /* 유형별 억양: 문장 끝(end)의 높이·빠르기, 중간에 끊어 읽기(phrase), 앞뒤 출렁임(wave), 높낮이 없음(mono) */
 const TONES={
   boss:   {n:'무겁게 내려가는 억양', end:.82, endRate:.88},
@@ -333,7 +337,9 @@ const TONES={
   bright: {n:'통통 튀는 억양', end:1.28, endRate:1.04, wave:.12, phrase:true},
   senior: {n:'느릿하게 깔리는 억양', end:.86, endRate:.85, phrase:true}
 };
-const ageOf=iv=>+iv.age||(iv.photo?40:AGES[iv.type][(iv.face|0)%3]);
+/* 고른 목소리 번호(0~3). 고르지 않았으면 사진 나이대에 맞춘다: 20·30대 청년, 40대 중년, 50대 장년, 60·70대 노년 */
+const voiceNo=iv=>{ if(iv.voice>=1&&iv.voice<=4) return iv.voice-1; const a=iv.photo?40:AGES[iv.type][(iv.face|0)%3]; return a<=30?0:a<=40?1:a<=50?2:3; };
+const voiceOf=iv=>VOICES[iv.gender==='m'?'m':'f'][voiceNo(iv)];
 /* 한 문장을 [앞부분…, 끝부분]으로 나눠 조각마다 높이·빠르기를 달리해 억양을 만든다 */
 function toneChunks(text,tone){
   const out=[];
@@ -399,7 +405,7 @@ else{ $('voicenote').hidden=false; $('voicenote').textContent='⚠️ 이 브라
 /* 같은 성별 면접관이 여럿이면 기기에 있는 음성을 서로 다르게 나눠 준다 */
 function voiceFor(iv){
   const male=iv.gender==='m', same=voices.filter(v=>(male?MALE:FEMALE).test(v.name)), other=voices.filter(v=>(male?FEMALE:MALE).test(v.name));
-  const rank=Math.max(0,state.panel.filter(p=>p.gender===iv.gender).indexOf(iv)), pick=TYPE_KEYS.indexOf(iv.type)+(iv.face|0)+rank;
+  const pick=voiceNo(iv);   /* 기기에 같은 성별 음성이 여러 개면 목소리 종류마다 다른 음성을 쓴다 */
   if(same.length) return {voice:same[pick%same.length], shift:1};
   const pool=voices.filter(v=>!other.includes(v));
   if(pool.length) return {voice:pool[pick%pool.length], shift:male?.72:1.08};   /* 성별이 드러나지 않는 음성: 높낮이로 구분 */
@@ -411,7 +417,7 @@ function speak(text,iv,onstart,onend){
   const done=()=>{ if(my===speakToken){ speakToken++; onend&&onend(); } };
   if(!synth){ onstart&&onstart(); setTimeout(done,1200); return; }
   synth.cancel();
-  const t=TYPES[iv.type], fx=AGE_FX[ageOf(iv)]||AGE_FX[40], V=voiceFor(iv), parts=toneChunks(text,TONES[iv.type]);
+  const t=TYPES[iv.type], vo=voiceOf(iv), fx=[vo[2],vo[3]], V=voiceFor(iv), parts=toneChunks(text,TONES[iv.type]);
   const speed=parseFloat(state.speed||1), cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   utters=parts.map((c,i)=>{                 /* 참조를 잡아 두지 않으면 크롬에서 onend가 빠질 수 있다 */
     const u=new SpeechSynthesisUtterance(c.t); u.lang='ko-KR'; if(V.voice) u.voice=V.voice;
@@ -432,7 +438,7 @@ function renderPanel(){
     const L=look(iv), t=L.t, el=document.createElement('div'), mine=customs.filter(c=>c.owner===iv.uid); el.className='iv';
     el.innerHTML=`${state.panel.length>1?`<button class="x" data-a="del" aria-label="면접관 빼기">✕</button>`:''}
       <div class="pic">${photo(iv)}</div>
-      <h3>${t.name}</h3><div class="nm">${L.label} · ${L.male?'남자':'여자'} ${ageOf(iv)}대 목소리<br>${TONES[iv.type].n}</div>
+      <h3>${t.name}</h3><div class="nm">${L.label} · ${L.male?'남자':'여자'} ${voiceOf(iv)[0]} 목소리 (${voiceOf(iv)[1]})<br>${TONES[iv.type].n}</div>
       <div class="chips" role="group" aria-label="유형">${TYPE_KEYS.map(k=>`<button data-a="type" data-k="${k}" aria-pressed="${k===iv.type}">${TYPES[k].name.replace(' 면접관','')}</button>`).join('')}</div>
       <div class="tip">${t.desc}<br><b>이럴 땐 이렇게</b> ${t.tip}</div>
       <div class="row">
@@ -442,7 +448,7 @@ function renderPanel(){
         <button class="btn ghost small" data-a="png">⬇ 사진 저장</button>
         <button class="btn accent small" data-a="up">📷 사진 넣기</button>
       </div>
-      <label class="agesel">목소리 나이 <select data-age aria-label="목소리 나이">${[['','사진에 맞춤'],[20,'20대'],[30,'30대'],[40,'40대'],[50,'50대'],[60,'60대'],[70,'70대']].map(([v,n])=>`<option value="${v}" ${String(iv.age||'')===String(v)?'selected':''}>${n}</option>`).join('')}</select></label>
+      <label class="agesel">${L.male?'남자':'여자'} 목소리 <select data-voice aria-label="목소리 종류">${VOICES[L.male?'m':'f'].map((v,n)=>`<option value="${n+1}" ${voiceNo(iv)===n?'selected':''}>${n+1}. ${v[0]} · ${v[1]}</option>`).join('')}</select></label>
       <div class="upmsg" role="status"></div>
       ${mine.length?`<div class="myphotos"><span>이 면접관 사진</span>${mine.map(c=>`<span class="ph"><button class="use" data-a="use" data-id="${c.id}" aria-pressed="${iv.photo===c.id}" aria-label="이 사진 쓰기"><img src="${c.data}" alt=""></button><button class="rm" data-a="rm" data-id="${c.id}" aria-label="사진 지우기">✕</button></span>`).join('')}${L.custom?'<button class="btn ghost small" data-a="stock">기본 사진으로</button>':''}</div>`:''}`;
     el.addEventListener('click',e=>{
@@ -460,7 +466,7 @@ function renderPanel(){
       if(a==='gender') iv.gender=L.male?'f':'m';
       save(); renderPanel();
     });
-    el.querySelector('[data-age]').onchange=e=>{ hush(); if(e.target.value) iv.age=+e.target.value; else delete iv.age; save(); renderPanel(); };
+    el.querySelector('[data-voice]').onchange=e=>{ hush(); iv.voice=+e.target.value; delete iv.age; save(); renderPanel(); };
     box.appendChild(el);
   });
   if(state.panel.length<3){
