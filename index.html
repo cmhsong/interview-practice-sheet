@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>면접 연습 학습지 · 면접관 만들기</title>
+<meta name="description" content="여러 유형의 면접관을 만들고, 입력한 질문을 음성으로 들으며 연습하는 웹 학습지">
+<style>
+:root{
+  --ink:#1c2733; --sub:#5b6875; --line:#d9dfe6; --paper:#f6f3ec; --card:#fff;
+  --main:#1f3a5f; --main-d:#162a45; --accent:#e8963a; --ok:#2e7d5b; --warn:#c0453a;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{font-size:18px}
+body{margin:0;background:var(--paper);color:var(--ink);line-height:1.55;
+  font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 20px 60px}
+
+header.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+header.top h1{font-size:1.5rem;letter-spacing:-.02em}
+header.top p{color:var(--sub);font-size:.9rem}
+.steps{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.steps button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-weight:700;color:var(--sub)}
+.steps button[aria-current="step"]{background:var(--main);border-color:var(--main);color:#fff}
+
+section.step{display:none}
+section.step.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.lead{font-size:1.25rem;font-weight:800;margin-bottom:4px}
+.hint{color:var(--sub);font-size:.92rem;margin-bottom:16px}
+
+.btn{border:0;border-radius:12px;padding:12px 20px;font-weight:800;background:var(--main);color:#fff;min-height:48px}
+.btn:hover{background:var(--main-d)}
+.btn.ghost{background:#fff;color:var(--main);border:2px solid var(--main)}
+.btn.ghost:hover{background:#eef3f9}
+.btn.accent{background:var(--accent);color:#2b1a05}
+.btn.small{padding:8px 12px;min-height:40px;font-size:.88rem;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.foot{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+
+/* 1단계: 면접관 */
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.iv{border:2px solid var(--line);border-radius:var(--r);padding:16px;background:#fff;position:relative}
+.iv .pic{width:190px;margin:0 auto 8px;display:block}
+.iv .pic svg{display:block;width:100%;height:auto;border-radius:20px}
+.iv h3{text-align:center;font-size:1.1rem}
+.iv .nm{text-align:center;color:var(--sub);font-size:.9rem;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:700}
+.chips button[aria-pressed="true"]{background:var(--main);border-color:var(--main);color:#fff}
+.tip{background:#f3f6fa;border-radius:12px;padding:10px 12px;font-size:.88rem;margin-bottom:10px}
+.tip b{color:var(--main)}
+.iv .x{position:absolute;top:8px;right:8px;border:0;background:#eef0f3;border-radius:50%;width:34px;height:34px;font-weight:800;color:var(--sub)}
+.addiv{border:2px dashed #b9c3ce;border-radius:var(--r);background:transparent;min-height:200px;font-weight:800;color:var(--sub);font-size:1.05rem}
+.addiv:hover{background:#fff}
+
+/* 2단계: 질문 */
+.qgrid{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}
+@media(max-width:800px){.qgrid{grid-template-columns:1fr}}
+textarea{width:100%;border:2px solid var(--line);border-radius:12px;padding:12px;resize:vertical;background:#fff;line-height:1.7}
+#qtext{min-height:300px}
+.sets{display:grid;gap:8px}
+.sets button{text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font-weight:700}
+.sets button small{display:block;font-weight:400;color:var(--sub)}
+.sets button:hover{border-color:var(--main)}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opts label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;font-size:.95rem}
+.opts select{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;min-width:150px}
+.note{background:#fff5e6;border:1px solid #f0d3a6;border-radius:12px;padding:10px 14px;font-size:.88rem;margin-top:14px}
+
+/* 3단계: 면접 */
+.room{background:linear-gradient(#dfe8f0 0 68%,#c9b79c 68% 100%);border-radius:var(--r);padding:26px 16px 0;position:relative;overflow:hidden;border:1px solid var(--line)}
+.seats{display:flex;justify-content:center;align-items:flex-end;gap:18px}
+.seat{width:min(30%,230px);transition:transform .25s,opacity .25s;opacity:.72;text-align:center}
+.seats.one .seat{width:min(60%,270px)}
+.seat svg{display:block;width:100%;height:auto;border-radius:20px 20px 0 0}
+.seat.speaker{opacity:1;transform:scale(1.06);transform-origin:bottom}
+.seat .tag{display:inline-block;background:#fff;border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:800;margin-bottom:6px;border:1px solid var(--line)}
+.seat.speaker .tag{background:var(--main);color:#fff;border-color:var(--main)}
+.desk{height:26px;background:#7a5a3c;margin:0 -16px;border-top:5px solid #5f4429}
+.bubble{margin-top:16px;background:#fff;border:2px solid var(--main);border-radius:var(--r);padding:18px 20px}
+.bubble .no{font-size:.85rem;font-weight:800;color:var(--accent)}
+.bubble .q{font-size:1.5rem;font-weight:800;line-height:1.4;margin-top:4px;min-height:2.1em}
+.bubble .q.hidden{color:var(--sub);font-weight:700;font-size:1.15rem}
+.status{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.pill{border-radius:999px;padding:5px 14px;font-weight:800;font-size:.9rem;background:#eef0f3}
+.pill.talk{background:#e3edf9;color:var(--main)}
+.pill.ans{background:#e1f2ea;color:var(--ok)}
+.pill.over{background:#fbe5e2;color:var(--warn)}
+.bar{flex:1;min-width:140px;height:12px;background:#e6e9ed;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--ok);transition:width 1s linear}
+.ctrl{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.ctrl .btn{flex:1;min-width:140px;font-size:1.05rem}
+.mine{display:grid;grid-template-columns:1fr auto;gap:16px;margin-top:16px;align-items:start}
+@media(max-width:700px){.mine{grid-template-columns:1fr}}
+.mine label{font-weight:800;font-size:.95rem;display:block;margin-bottom:6px}
+.rate{display:grid;gap:6px}
+.rate button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 14px;font-weight:700;text-align:left}
+.rate button[aria-pressed="true"]{border-color:var(--ok);background:#e1f2ea}
+.keys{color:var(--sub);font-size:.8rem;margin-top:10px}
+
+/* 얼굴 움직임 */
+.av .m-open{display:none}
+.av.talking .m-open{display:block;transform-box:fill-box;transform-origin:center;animation:talk .26s infinite alternate ease-in-out}
+.av.talking .m-closed{display:none}
+.av .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
+@keyframes talk{from{transform:scale(.8,.25)}to{transform:scale(1,1)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@media(prefers-reduced-motion:reduce){.av .eyes{animation:none}.av.talking .m-open{animation-duration:.6s}}
+
+/* 4단계: 돌아보기 */
+.sheet-head{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
+.sheet-head label{font-weight:700;font-size:.9rem}
+.sheet-head input{border:0;border-bottom:2px solid var(--ink);padding:4px 6px;width:150px;background:transparent}
+.who{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.who div{display:flex;align-items:center;gap:8px;font-size:.88rem;font-weight:700}
+.who svg{width:54px;height:auto;border-radius:10px}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid #b9c3ce;padding:10px;vertical-align:top;text-align:left;font-size:.92rem}
+th{background:#eef3f9}
+td.n{width:44px;text-align:center;font-weight:800}
+td.r{width:120px;white-space:nowrap}
+td textarea{border:0;padding:0;min-height:54px;border-radius:0}
+.reflect{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+@media(max-width:700px){.reflect{grid-template-columns:1fr}}
+.reflect label{font-weight:800;font-size:.95rem;display:block;margin-bottom:6px}
+
+@media print{
+  body{background:#fff}
+  header.top,.foot,.noprint{display:none!important}
+  .wrap{padding:0;max-width:none}
+  .card{border:0;padding:0}
+  textarea{border:1px solid #999!important;resize:none}
+  td textarea{border:0!important}
+  html{font-size:14px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>🎤 면접 연습 학습지</h1>
+      <p>면접관을 만들고, 질문을 넣고, 목소리로 듣고 대답해 보세요.</p>
+    </div>
+    <nav class="steps" aria-label="단계">
+      <button data-go="1">① 면접관</button>
+      <button data-go="2">② 질문</button>
+      <button data-go="3">③ 면접</button>
+      <button data-go="4">④ 돌아보기</button>
+    </nav>
+  </header>
+
+  <!-- 1 -->
+  <section class="step card" id="s1">
+    <p class="lead">어떤 면접관을 만날까요?</p>
+    <p class="hint">유형을 고르고 「새 얼굴」을 누르면 면접관 그림이 새로 만들어집니다. 면접관은 3명까지 앉힐 수 있어요.</p>
+    <div class="panel" id="panel"></div>
+    <div class="foot"><span></span><button class="btn" data-go="2">다음: 질문 넣기 ▶</button></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="step card" id="s2">
+    <p class="lead">면접 질문을 넣어 보세요</p>
+    <p class="hint">한 줄에 질문 하나씩 씁니다. 오른쪽 묶음을 누르면 예시 질문이 들어갑니다.</p>
+    <div class="qgrid">
+      <div>
+        <textarea id="qtext" aria-label="면접 질문" placeholder="예) 자기소개를 해 주세요.&#10;예) 우리 회사에 지원한 이유는 무엇인가요?"></textarea>
+        <div class="row" style="justify-content:space-between;margin-top:8px">
+          <b id="qcount">질문 0개</b>
+          <button class="btn ghost small" id="qclear">모두 지우기</button>
+        </div>
+      </div>
+      <div>
+        <div class="sets" id="sets"></div>
+        <div class="opts">
+          <label>질문 순서 <select id="o-order"><option value="seq">쓴 순서대로</option><option value="shuffle">섞어서</option></select></label>
+          <label>말 빠르기 <select id="o-speed"><option value="0.8">느리게</option><option value="1">보통</option><option value="1.2">빠르게</option></select></label>
+          <label>대답 시간 <select id="o-timer"><option value="0">제한 없음</option><option value="30">30초</option><option value="60">1분</option><option value="90">1분 30초</option><option value="120">2분</option></select></label>
+          <label>질문 글자 <select id="o-text"><option value="show">보여 주기</option><option value="hide">숨기기 (듣기만)</option></select></label>
+          <label>인사말 <select id="o-greet"><option value="on">시작·끝 인사 하기</option><option value="off">질문만 하기</option></select></label>
+        </div>
+      </div>
+    </div>
+    <div class="note" id="voicenote" hidden></div>
+    <div class="foot">
+      <button class="btn ghost" data-go="1">◀ 면접관 고치기</button>
+      <button class="btn accent" id="start">면접 시작하기 ▶</button>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="step" id="s3">
+    <div class="room">
+      <div class="seats" id="seats"></div>
+      <div class="desk"></div>
+    </div>
+    <div class="bubble" aria-live="polite">
+      <div class="no" id="st-no"></div>
+      <div class="q" id="st-q"></div>
+      <div class="status">
+        <span class="pill" id="st-pill"></span>
+        <div class="bar" id="st-bar" hidden><i></i></div>
+        <b id="st-sec"></b>
+        <button class="btn ghost small" id="st-toggle"></button>
+      </div>
+    </div>
+    <div class="ctrl">
+      <button class="btn ghost" id="b-prev">◀ 이전 질문</button>
+      <button class="btn ghost" id="b-replay">🔊 다시 듣기</button>
+      <button class="btn" id="b-next">다음 질문 ▶</button>
+    </div>
+    <div class="card mine" style="margin-top:16px">
+      <div>
+        <label for="memo">✏️ 내 대답 메모 (대답한 뒤 핵심 낱말을 적어요)</label>
+        <textarea id="memo" rows="3" placeholder="예) 성실함, 지각 안 함, 바리스타 실습 경험"></textarea>
+      </div>
+      <div>
+        <label>스스로 점검</label>
+        <div class="rate" id="rate">
+          <button data-v="good">😀 잘했어요</button>
+          <button data-v="soso">🙂 보통이에요</button>
+          <button data-v="again">💪 다시 연습할래요</button>
+        </div>
+      </div>
+    </div>
+    <p class="keys">키보드: <b>→</b> 다음 · <b>←</b> 이전 · <b>R</b> 다시 듣기 (메모 칸 밖에서)</p>
+    <div class="foot"><button class="btn ghost small" id="b-quit">면접 그만하기</button><span></span></div>
+  </section>
+
+  <!-- 4 -->
+  <section class="step card" id="s4">
+    <p class="lead">면접 돌아보기</p>
+    <p class="hint noprint">메모를 고치거나 더 쓸 수 있어요. 「인쇄하기」를 누르면 학습지로 뽑을 수 있습니다.</p>
+    <div class="sheet-head">
+      <label>이름 <input id="r-name" autocomplete="off"></label>
+      <label>날짜 <input id="r-date"></label>
+    </div>
+    <div class="who" id="r-who"></div>
+    <div id="r-body"></div>
+    <div class="reflect">
+      <div><label for="r-good">👍 내가 잘한 점</label><textarea id="r-good" rows="4"></textarea></div>
+      <div><label for="r-fix">🔧 다음에 고칠 점</label><textarea id="r-fix" rows="4"></textarea></div>
+    </div>
+    <div class="foot">
+      <button class="btn ghost" data-go="2">◀ 질문 바꾸기</button>
+      <div class="row">
+        <button class="btn ghost" id="again">같은 질문으로 다시 연습</button>
+        <button class="btn" id="print">🖨 인쇄하기</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+'use strict';
+/* ---------- 면접관 유형 ---------- */
+const TYPES = {
+  boss:   {name:'위엄 있는 면접관', bg:'#C9D1DF', rate:.84, pitch:.74, mouth:'firm', brow:'firm', eyes:'narrow', boss:true,
+           desc:'무게 있고 권위 있는 말투로 천천히, 낮게 말합니다. 높은 자리의 임원입니다.',
+           tip:'기가 눌려도 목소리를 작게 하지 말고, 허리를 펴고 끝말까지 분명하게 대답해요.',
+           greet:'자리에 앉으십시오. 지금부터 면접을 진행하겠습니다. 묻는 말에 분명하게 답하십시오.',
+           bye:'잘 들었습니다. 이것으로 면접을 마칩니다. 나가 보셔도 좋습니다.'},
+  kind:   {name:'다정한 면접관', bg:'#FFE9C7', rate:.92, pitch:1.08, mouth:'smile', brow:'soft', eyes:'dot', blush:true,
+           desc:'웃는 얼굴로 편하게 말해 줍니다.',
+           tip:'분위기가 편해도 바른 자세와 높임말을 끝까지 지켜요.',
+           greet:'안녕하세요, 반갑습니다. 긴장하지 말고 편하게 대답해 주세요.',
+           bye:'수고 많으셨습니다. 대답 잘해 주셨어요. 조심히 들어가세요.'},
+  strict: {name:'엄격한 면접관', bg:'#D9DEE6', rate:1.05, pitch:.82, mouth:'frown', brow:'angry', eyes:'narrow',
+           desc:'표정이 딱딱하고 말투가 단호합니다.',
+           tip:'무서워 보여도 화난 것이 아니에요. 눈을 보고 또박또박 대답해요.',
+           greet:'면접을 시작하겠습니다. 질문에 짧고 정확하게 대답해 주세요.',
+           bye:'이상으로 면접을 마치겠습니다. 결과는 따로 알려 드리겠습니다.'},
+  blank:  {name:'무표정한 면접관', bg:'#E4E4DC', rate:1, pitch:.95, mouth:'flat', brow:'flat', eyes:'dot',
+           desc:'표정 변화가 거의 없고 반응을 잘 하지 않습니다.',
+           tip:'반응이 없어도 당황하지 말고 준비한 말을 끝까지 해요.',
+           greet:'안녕하세요. 면접을 시작하겠습니다.',
+           bye:'면접을 마치겠습니다. 수고하셨습니다.'},
+  careful:{name:'꼼꼼한 면접관', bg:'#DCEBE3', rate:.86, pitch:1, mouth:'soft', brow:'flat', eyes:'dot', glasses:true,
+           desc:'천천히 말하고 대답을 하나하나 적습니다.',
+           tip:'숫자, 기간, 경험처럼 구체적인 내용을 넣어 대답해요.',
+           greet:'안녕하세요. 지금부터 몇 가지를 자세히 여쭤보겠습니다. 천천히 대답해 주세요.',
+           bye:'자세히 대답해 주셔서 감사합니다. 면접을 마치겠습니다.'},
+  bright: {name:'활기찬 면접관', bg:'#FFDCD2', rate:1.12, pitch:1.18, mouth:'grin', brow:'soft', eyes:'smile', blush:true,
+           desc:'목소리가 밝고 말이 조금 빠릅니다.',
+           tip:'말이 빨라서 못 들었으면 "다시 한번 말씀해 주시겠어요?" 하고 물어봐요.',
+           greet:'안녕하세요! 만나서 정말 반가워요. 바로 시작해 볼까요?',
+           bye:'와, 수고하셨어요! 오늘 정말 잘하셨습니다. 좋은 하루 보내세요!'},
+  senior: {name:'나이 지긋한 사장님', bg:'#E6DCCB', rate:.82, pitch:.78, mouth:'soft', brow:'soft', eyes:'dot', old:true,
+           desc:'느리고 낮은 목소리로 말합니다. 예의를 중요하게 봅니다.',
+           tip:'들어갈 때와 나올 때 인사를 꼭 하고, 끝까지 공손하게 대답해요.',
+           greet:'어서 와요. 자, 앉아요. 몇 가지만 물어보겠습니다.',
+           bye:'그래요, 잘 들었습니다. 수고했어요. 조심히 가요.'}
+};
+const TYPE_KEYS = Object.keys(TYPES);
+
+const SKINS = [['#FBDCC2','#E3B596'],['#F3CBA5','#D7A47A'],['#E8B88F','#C79268'],['#D8A47C','#B58058'],['#F8D5B8','#DBAC8A']];
+const HAIRS = ['#1d1b1a','#3a2a20','#5a3d2b','#2b2b33','#4a2f24'];
+const GREYS = ['#9a9a9a','#c4c4c4','#77777c'];
+const SUITS = ['#27364f','#3b3b45','#4a3f35','#1f4d4a','#5b2d3c','#2f3e2f'];
+const TIES  = ['#b23a48','#2a6f97','#e0a526','#3d405b','#588157'];
+const SURN  = ['김','이','박','최','정','강','조','윤','장','임','한','오','서','신'];
+
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const at=(v,arr)=>arr[Math.floor(v*arr.length)%arr.length];
+
+/* 같은 seed면 유형을 바꿔도 같은 사람이 나오도록 난수를 먼저 모두 뽑는다 */
+function look(iv){
+  const r=rng(iv.seed), v=Array.from({length:12},r), t=TYPES[iv.type], male=iv.gender==='m';
+  const title = t.boss ? at(v[9],['전무','상무','본부장','이사']) : t.old ? at(v[9],['사장','이사','대표']) : iv.type==='bright' ? at(v[9],['대리','주임','매니저']) : at(v[9],['부장','팀장','과장','실장']);
+  return {
+    t, male,
+    skin: at(v[0],SKINS),
+    hairC: t.old ? at(v[1],GREYS) : at(v[1],HAIRS),
+    hair: t.boss ? (male ? at(v[2],['part','short']) : at(v[2],['bun','bob'])) : male ? (t.old ? at(v[2],['bald','short','part']) : at(v[2],['short','part','curly'])) : at(v[2],['bob','long','bun','curly']),
+    glasses: !!t.glasses || v[3]<(t.boss?.45:.25),
+    suit: t.boss ? at(v[4],['#161d2e','#1e1e24','#231a1f']) : at(v[4],SUITS), tie: t.boss ? at(v[5],['#7a1f2b','#1f3a5f','#8a6d1f']) : at(v[5],TIES),
+    top: t.boss ? (male?'tie':'blouse') : male ? (v[6]<.7?'tie':'open') : at(v[6],['blouse','open','knit']),
+    beard: male && iv.type!=='bright' && v[7]<.2,
+    earring: !male && v[8]<.45,
+    label: at(v[10],SURN)+' '+title
+  };
+}
+
+function avatarSVG(iv,opt={}){
+  const L=look(iv), t=L.t, [sk,sd]=L.skin, hc=L.hairC, ink='#2a2422', lip='#8a3b33';
+  const mir=d=>`<g transform="translate(240,0) scale(-1,1)">${d}</g>`;
+  const both=d=>d+mir(d);
+  let back='', front='';
+  const cap=`<path d="M70 106C64 60 92 42 120 42s56 18 50 64c-4-20-18-33-50-33s-46 13-50 33Z" fill="${hc}"/>`;
+  const part=`<path d="M70 108C63 62 90 41 124 43c29 1 52 19 46 65-3-18-11-31-24-36-20 10-50 9-66 2-6 9-9 21-10 34Z" fill="${hc}"/>`;
+  if(L.hair==='short') front=cap;
+  if(L.hair==='part') front=part;
+  if(L.hair==='curly'){
+    let c=''; for(let k=0;k<=8;k++){const a=Math.PI+k*Math.PI/8;c+=`<circle cx="${(120+50*Math.cos(a)).toFixed(1)}" cy="${(94+46*Math.sin(a)).toFixed(1)}" r="15" fill="${hc}"/>`;}
+    front=cap+c; if(!L.male) back=`<ellipse cx="120" cy="112" rx="66" ry="64" fill="${hc}"/>`;
+  }
+  if(L.hair==='bob'){ back=`<path d="M60 104C54 44 186 44 180 104l2 50c0 12-20 12-20 0V100H78v54c0 12-20 12-20 0Z" fill="${hc}"/>`; front=cap; }
+  if(L.hair==='long'){ back=`<path d="M60 102C54 42 186 42 180 102l8 104h-38V108H90v98H52Z" fill="${hc}"/>`; front=part; }
+  if(L.hair==='bun'){ back=`<circle cx="120" cy="38" r="19" fill="${hc}"/>`; front=cap; }
+  if(L.hair==='bald'){ front=both(`<ellipse cx="72" cy="98" rx="9" ry="19" fill="${hc}"/>`); }
+
+  const brow={soft:'M87 93Q99 85 111 92', flat:'M87 91L111 91', angry:'M87 86L111 95', firm:'M86 88L111 92'}[t.brow];
+  const eye={
+    dot:`<ellipse cx="100" cy="109" rx="5" ry="6.2" fill="${ink}"/><circle cx="101.8" cy="106.8" r="1.6" fill="#fff"/>`,
+    narrow:`<ellipse cx="100" cy="110" rx="5" ry="4.2" fill="${ink}"/><path d="M92 105.5L108 107" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`,
+    smile:`<path d="M92 111Q100 101 108 111" fill="none" stroke="${ink}" stroke-width="3.6" stroke-linecap="round"/>`
+  }[t.eyes];
+  const mouth={
+    smile:`<path d="M105 140Q120 153 135 140" fill="none" stroke="${lip}" stroke-width="3.6" stroke-linecap="round"/>`,
+    grin:`<path d="M102 138Q120 160 138 138Z" fill="#fff" stroke="${lip}" stroke-width="3" stroke-linejoin="round"/>`,
+    flat:`<path d="M107 144L133 144" stroke="${lip}" stroke-width="3.6" stroke-linecap="round"/>`,
+    soft:`<path d="M107 143Q120 148 133 143" fill="none" stroke="${lip}" stroke-width="3.6" stroke-linecap="round"/>`,
+    firm:`<path d="M106 145Q120 142 134 145" fill="none" stroke="${lip}" stroke-width="4" stroke-linecap="round"/>`,
+    frown:`<path d="M107 147Q120 139 133 147" fill="none" stroke="${lip}" stroke-width="3.6" stroke-linecap="round"/>`
+  }[t.mouth];
+
+  let top='';
+  if(L.top==='tie') top=`<path d="M92 190l28 44 28-44Z" fill="#fff"/><path d="M113 204h14l5 42-12 14-12-14Z" fill="${L.tie}"/>`;
+  if(L.top==='open') top=`<path d="M90 190l30 50 30-50Z" fill="#fff"/><path d="M106 196l14 22 14-22Z" fill="${sk}"/>`;
+  if(L.top==='blouse') top=`<path d="M88 190l32 56 32-56Z" fill="#fdf6ee"/><path d="M106 198q14 14 28 0" fill="none" stroke="${L.tie}" stroke-width="5" stroke-linecap="round"/>`;
+  if(L.top==='knit') top=`<path d="M96 190q24 30 48 0Z" fill="${sk}"/><path d="M94 189q26 34 52 0" fill="none" stroke="#ffffff55" stroke-width="5"/>`;
+  const lapel = L.top==='knit' ? '' : both(`<path d="M90 189l30 50-16 14-26-58Z" fill="#00000026"/>`);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" ${opt.size?`width="${opt.size}" height="${Math.round(opt.size*260/240)}"`:''} class="av" role="img" aria-label="${t.name} ${L.label}">
+<rect width="240" height="260" fill="${t.bg}"/>
+<circle cx="120" cy="118" r="96" fill="#ffffff66"/>
+${back}
+<path d="${t.boss?'M12 260c0-56 46-72 108-72s108 16 108 72Z':'M26 260c0-52 40-70 94-70s94 18 94 70Z'}" fill="${L.suit}"/>
+${top}${lapel}
+<path d="M103 150h34v34a17 17 0 0 1-34 0Z" fill="${sd}"/>
+${both(`<circle cx="71" cy="114" r="10" fill="${sk}"/>`)}
+<ellipse cx="120" cy="108" rx="49" ry="57" fill="${sk}"/>
+${L.earring?both(`<circle cx="70" cy="128" r="3.4" fill="#e0a526"/>`):''}
+${t.old?`<path d="M102 76q18-5 36 0M106 68q14-3 28 0" fill="none" stroke="${sd}" stroke-width="2" stroke-linecap="round"/>`+both(`<path d="M80 104l-6-3M80 110l-7 1M97 128q-5 9-1 18" fill="none" stroke="${sd}" stroke-width="2" stroke-linecap="round"/>`):''}
+${t.boss?both(`<path d="M97 128q-5 9-1 18M92 99l-4-6" fill="none" stroke="${sd}" stroke-width="2" stroke-linecap="round"/>`):''}
+${t.blush?both(`<ellipse cx="88" cy="128" rx="9" ry="6" fill="#f08a7a" opacity=".38"/>`):''}
+${front}
+${t.boss?both(`<path d="M70 104q-3-22 8-34q-1 18-3 34Z" fill="#b9bcc4" opacity=".85"/>`)+`<circle cx="84" cy="222" r="5" fill="#d9b24a" stroke="#8a6d1f" stroke-width="1.5"/>`:''}
+${both(`<path d="${brow}" fill="none" stroke="${t.old?hc:ink}" stroke-width="${t.boss?6:4.2}" stroke-linecap="round"/>`)}
+<g class="eyes">${both(eye)}</g>
+${L.glasses?both(`<rect x="84" y="96" width="32" height="25" rx="8" fill="#ffffff40" stroke="${ink}" stroke-width="2.6"/>`)+`<path d="M116 106q4-3 8 0M84 105l-13-3M156 105l13-3" fill="none" stroke="${ink}" stroke-width="2.6"/>`:''}
+<path d="M120 114q-5 13 2 15" fill="none" stroke="${sd}" stroke-width="3" stroke-linecap="round"/>
+${L.beard?`<path d="M104 136q16-8 32 0q-16 5-32 0Z" fill="${hc}"/>`:''}
+<g class="m-closed">${mouth}</g>
+${opt.still?'':`<ellipse class="m-open" cx="120" cy="145" rx="9.5" ry="7.5" fill="#6b2420"/>`}
+</svg>`;
+}
+
+/* ---------- 상태 저장 ---------- */
+const KEY='interviewer-worksheet-v2';
+const newSeed=()=>Math.floor(Math.random()*1e9);
+let state={panel:[{type:'boss',gender:'m',seed:newSeed()},{type:'boss',gender:'f',seed:newSeed()}],questions:'',order:'seq',speed:'1',timer:'0',text:'show',greet:'on',name:''};
+try{const s=JSON.parse(localStorage.getItem(KEY)); if(s&&Array.isArray(s.panel)&&s.panel.length) state=Object.assign(state,s);}catch(e){}
+state.panel=state.panel.filter(p=>TYPES[p.type]).slice(0,3); if(!state.panel.length) state.panel=[{type:'boss',gender:'m',seed:newSeed()}];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- 음성 ---------- */
+const synth=window.speechSynthesis||null;
+let voices=[], utter=null, speakToken=0;
+const MALE=/InJoon|Hyunsu|BongJin|GookMin|남성|\bmale/i, FEMALE=/SunHi|Heami|JiMin|SeoHyeon|SoonBok|YuJin|Yuna|여성|female/i;
+function loadVoices(){
+  if(!synth) return;
+  voices=synth.getVoices().filter(v=>/^ko/i.test(v.lang));
+  const n=$('voicenote');
+  if(!synth.getVoices().length) return;
+  if(!voices.length){n.hidden=false;n.textContent='⚠️ 이 기기에서 한국어 음성을 찾지 못했습니다. 크롬이나 엣지 브라우저로 열면 한국어 목소리가 나옵니다.';}
+  else n.hidden=true;
+}
+if(synth){loadVoices(); synth.addEventListener&&synth.addEventListener('voiceschanged',loadVoices);}
+else{ $('voicenote').hidden=false; $('voicenote').textContent='⚠️ 이 브라우저는 음성 읽기를 지원하지 않습니다. 크롬이나 엣지 브라우저로 열어 주세요.'; }
+
+function speak(text,iv,onstart,onend){
+  const my=++speakToken;
+  const done=()=>{ if(my===speakToken){ onend&&onend(); } };
+  if(!synth){ onstart&&onstart(); setTimeout(done,1200); return; }
+  synth.cancel();
+  const t=TYPES[iv.type], male=iv.gender==='m';
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='ko-KR';
+  const same=voices.filter(v=>(male?MALE:FEMALE).test(v.name)), other=voices.filter(v=>(male?FEMALE:MALE).test(v.name));
+  let pitch=t.pitch;
+  if(same.length) u.voice=same[iv.seed%same.length];
+  else if(voices.length){
+    const pool=voices.filter(v=>!other.includes(v)); u.voice=(pool.length?pool:voices)[0];
+    pitch*= male ? .7 : 1.1;   /* 성별에 맞는 목소리가 없으면 높낮이로 구분 */
+  }
+  u.pitch=Math.max(.1,Math.min(2,pitch));
+  u.rate=Math.max(.5,Math.min(2,t.rate*parseFloat(state.speed||1)));
+  u.onstart=()=>{ if(my===speakToken) onstart&&onstart(); };
+  u.onend=done; u.onerror=done;
+  utter=u;                      /* 참조를 잡아 두지 않으면 크롬에서 onend가 빠질 수 있다 */
+  setTimeout(()=>{ if(my===speakToken) synth.speak(u); },80);
+}
+function hush(){ speakToken++; synth&&synth.cancel(); document.querySelectorAll('.av.talking').forEach(e=>e.classList.remove('talking')); }
+
+/* ---------- 1단계 ---------- */
+function renderPanel(){
+  const box=$('panel'); box.innerHTML='';
+  state.panel.forEach((iv,i)=>{
+    const L=look(iv), t=L.t, el=document.createElement('div'); el.className='iv';
+    el.innerHTML=`${state.panel.length>1?`<button class="x" data-a="del" aria-label="면접관 빼기">✕</button>`:''}
+      <div class="pic">${avatarSVG(iv)}</div>
+      <h3>${t.name}</h3><div class="nm">${L.label} · ${L.male?'남자':'여자'} 목소리</div>
+      <div class="chips" role="group" aria-label="유형">${TYPE_KEYS.map(k=>`<button data-a="type" data-k="${k}" aria-pressed="${k===iv.type}">${TYPES[k].name.replace(' 면접관','')}</button>`).join('')}</div>
+      <div class="tip">${t.desc}<br><b>이럴 땐 이렇게</b> ${t.tip}</div>
+      <div class="row">
+        <button class="btn small" data-a="roll">🎲 새 얼굴</button>
+        <button class="btn ghost small" data-a="gender">${L.male?'👩 여자로':'👨 남자로'}</button>
+        <button class="btn ghost small" data-a="hear">🔊 목소리</button>
+        <button class="btn ghost small" data-a="png">⬇ 그림 저장</button>
+      </div>`;
+    el.addEventListener('click',e=>{
+      const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a;
+      if(a==='hear'){ const av=el.querySelector('.av'); speak(t.greet,iv,()=>av.classList.add('talking'),()=>av.classList.remove('talking')); return; }
+      if(a==='png'){ savePNG(iv); return; }
+      hush();
+      if(a==='del') state.panel.splice(i,1);
+      if(a==='type') iv.type=b.dataset.k;
+      if(a==='roll') iv.seed=newSeed();
+      if(a==='gender') iv.gender=L.male?'f':'m';
+      save(); renderPanel();
+    });
+    box.appendChild(el);
+  });
+  if(state.panel.length<3){
+    const add=document.createElement('button'); add.className='addiv'; add.textContent='＋ 면접관 한 명 더';
+    add.onclick=()=>{ const used=state.panel.map(p=>p.type); const k=TYPE_KEYS.find(x=>!used.includes(x))||'blank';
+      state.panel.push({type:k,gender:Math.random()<.5?'m':'f',seed:newSeed()}); save(); renderPanel(); };
+    box.appendChild(add);
+  }
+}
+function savePNG(iv){
+  const L=look(iv), svg=avatarSVG(iv,{still:true,size:720});
+  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'})), img=new Image();
+  img.onload=()=>{ const c=document.createElement('canvas'); c.width=720; c.height=780; c.getContext('2d').drawImage(img,0,0,720,780); URL.revokeObjectURL(url);
+    c.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`면접관_${L.t.name.replace(/ /g,'')}_${L.label.replace(' ','')}.png`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }); };
+  img.src=url;
+}
+
+/* ---------- 2단계 ---------- */
+const SETS=[
+  {name:'기본 질문',sub:'어느 면접에서나 나오는 질문',q:['자기소개를 해 주세요.','우리 회사에 지원한 이유는 무엇인가요?','자신의 장점은 무엇인가요?','자신의 단점은 무엇이고, 어떻게 고치려고 하나요?','학교생활에서 가장 기억에 남는 일은 무엇인가요?','마지막으로 하고 싶은 말이 있나요?']},
+  {name:'일·직무 질문',sub:'일할 준비가 되었는지 묻는 질문',q:['이 일을 하기 위해 어떤 준비를 했나요?','실습이나 아르바이트를 해 본 경험이 있나요?','집에서 회사까지 어떻게 출근할 건가요?','오래 서서 일하거나 같은 일을 반복해도 괜찮은가요?','일하면서 가장 중요하다고 생각하는 것은 무엇인가요?']},
+  {name:'상황 질문',sub:'이럴 땐 어떻게 할지 묻는 질문',q:['늦잠을 자서 지각할 것 같으면 어떻게 하겠습니까?','손님이 화를 내면 어떻게 하겠습니까?','맡은 일을 실수했을 때 어떻게 하겠습니까?','모르는 일을 시키면 어떻게 하겠습니까?','동료와 의견이 다르면 어떻게 하겠습니까?']},
+  {name:'진학 면접 질문',sub:'대학·전공과 면접 질문',q:['우리 학과에 지원한 동기는 무엇인가요?','고등학교에서 가장 열심히 한 활동은 무엇인가요?','입학한 뒤 어떻게 공부할 계획인가요?','졸업한 뒤 어떤 일을 하고 싶나요?']}
+];
+const parseQ=()=>$('qtext').value.split(/\r?\n/).map(s=>s.replace(/^\s*(\d+[.)]|[-•*])\s*/,'').trim()).filter(Boolean);
+function countQ(){ $('qcount').textContent=`질문 ${parseQ().length}개`; }
+function initStep2(){
+  $('qtext').value=state.questions; countQ();
+  $('qtext').addEventListener('input',()=>{state.questions=$('qtext').value;countQ();save();});
+  $('qclear').onclick=()=>{ if(!$('qtext').value.trim()||confirm('쓴 질문을 모두 지울까요?')){ $('qtext').value='';state.questions='';countQ();save(); } };
+  SETS.forEach(s=>{ const b=document.createElement('button'); b.innerHTML=`＋ ${s.name} <small>${s.sub} · ${s.q.length}개</small>`;
+    b.onclick=()=>{ const have=parseQ(), add=s.q.filter(q=>!have.includes(q)); $('qtext').value=have.concat(add).join('\n'); state.questions=$('qtext').value; countQ(); save(); };
+    $('sets').appendChild(b); });
+  [['o-order','order'],['o-speed','speed'],['o-timer','timer'],['o-text','text'],['o-greet','greet']].forEach(([id,k])=>{
+    $(id).value=state[k]; $(id).onchange=()=>{state[k]=$(id).value;save();}; });
+  $('start').onclick=startInterview;
+}
+
+/* ---------- 3단계 ---------- */
+let S=null, tick=null;
+function startInterview(){
+  const qs=parseQ();
+  if(!qs.length){ alert('질문을 한 개 이상 써 주세요.'); $('qtext').focus(); return; }
+  let list=qs.slice();
+  if(state.order==='shuffle') for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]];}
+  S={list,idx:-1,ans:list.map(()=>({memo:'',rate:''})),phase:'greet',show:state.text==='show',left:0};
+  const seats=$('seats'); seats.className='seats'+(state.panel.length===1?' one':'');
+  seats.innerHTML=state.panel.map((iv,i)=>`<div class="seat" data-i="${i}"><span class="tag">${look(iv).label}</span>${avatarSVG(iv)}</div>`).join('');
+  show(3);
+  if(state.greet==='on') say(TYPES[state.panel[0].type].greet,0,()=>ask(0)); else ask(0);
+  paint();
+}
+function say(text,pi,then){
+  const seat=$('seats').children[pi], av=seat.querySelector('.av');
+  [...$('seats').children].forEach(s=>s.classList.toggle('speaker',s===seat));
+  S.phase = S.phase==='greet'||S.phase==='bye' ? S.phase : 'ask'; paint();
+  speak(text,state.panel[pi],()=>av.classList.add('talking'),()=>{av.classList.remove('talking'); then&&then();});
+}
+function ask(i){
+  stopTimer(); S.idx=i; S.phase='ask';
+  $('memo').value=S.ans[i].memo; paintRate();
+  say(S.list[i], i%state.panel.length, ()=>{ S.phase='answer'; startTimer(); paint(); });
+  paint();
+}
+function startTimer(){
+  const total=parseInt(state.timer,10)||0; stopTimer(); if(!total) return;
+  S.left=total; const bar=$('st-bar').firstElementChild; bar.style.transition='none'; bar.style.width='100%';
+  requestAnimationFrame(()=>{bar.style.transition='';});
+  tick=setInterval(()=>{ S.left--; bar.style.width=Math.max(0,S.left/total*100)+'%';
+    if(S.left<=0){ stopTimer(); S.phase='over'; beep(); } paint(); },1000);
+}
+function stopTimer(){ clearInterval(tick); tick=null; }
+function beep(){ try{ const C=new (window.AudioContext||window.webkitAudioContext)(), o=C.createOscillator(), g=C.createGain(); o.frequency.value=660; g.gain.value=.08; o.connect(g).connect(C.destination); o.start(); o.stop(C.currentTime+.35); o.onended=()=>C.close(); }catch(e){} }
+function paint(){
+  if(!S) return; const n=S.list.length, i=S.idx, timed=parseInt(state.timer,10)>0, inQ=i>=0&&S.phase!=='bye';
+  $('st-no').textContent = inQ ? `질문 ${i+1} / ${n}` : S.phase==='bye' ? '끝인사' : '시작 인사';
+  const q=$('st-q');
+  if(!inQ){ q.className='q hidden'; q.textContent= S.phase==='bye' ? '면접관의 끝인사를 듣고 인사해요. "감사합니다."' : '면접관의 인사를 잘 들어요. 바른 자세로 앉았나요?'; }
+  else if(S.show){ q.className='q'; q.textContent=S.list[i]; }
+  else { q.className='q hidden'; q.textContent='👂 글자 없이 잘 듣고 대답해 보세요.'; }
+  const p=$('st-pill');
+  p.className='pill '+({ask:'talk',greet:'talk',bye:'talk',answer:'ans',over:'over'}[S.phase]||'');
+  p.textContent={ask:'🔊 면접관이 질문하는 중',greet:'🔊 면접관이 인사하는 중',bye:'🔊 면접관이 인사하는 중',answer:'🙋 이제 대답할 차례예요',over:'⏰ 시간이 다 됐어요'}[S.phase];
+  $('st-bar').hidden=!(timed&&(S.phase==='answer'||S.phase==='over'));
+  $('st-sec').textContent = timed&&S.phase==='answer' ? `${S.left}초` : '';
+  $('st-toggle').hidden=!inQ; $('st-toggle').textContent=S.show?'글자 숨기기':'글자 보기';
+  $('b-prev').disabled=i<=0||S.phase==='bye'; $('b-replay').disabled=!inQ; $('b-next').disabled=i<0||S.phase==='bye';
+  $('b-next').textContent = i>=n-1 ? '면접 마치기 ✔' : '다음 질문 ▶';
+  $('memo').disabled=!inQ;
+}
+function paintRate(){ const v=S&&S.idx>=0?S.ans[S.idx].rate:''; [...$('rate').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v)); }
+function next(){ if(!S||S.idx<0||S.phase==='bye') return; if(S.idx>=S.list.length-1) finish(); else ask(S.idx+1); }
+function prev(){ if(S&&S.idx>0&&S.phase!=='bye') ask(S.idx-1); }
+function replay(){ if(S&&S.idx>=0&&S.phase!=='bye') ask(S.idx); }
+function finish(){
+  stopTimer();
+  if(state.greet==='on'){ S.phase='bye'; say(TYPES[state.panel[0].type].bye,0,()=>review()); paint(); }
+  else review();
+}
+function initStep3(){
+  $('b-next').onclick=next; $('b-prev').onclick=prev; $('b-replay').onclick=replay;
+  $('st-toggle').onclick=()=>{S.show=!S.show;paint();};
+  $('memo').addEventListener('input',()=>{ if(S&&S.idx>=0) S.ans[S.idx].memo=$('memo').value; });
+  $('rate').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!S||S.idx<0) return; const a=S.ans[S.idx]; a.rate=a.rate===b.dataset.v?'':b.dataset.v; paintRate(); });
+  $('b-quit').onclick=()=>{ if(confirm('면접을 그만하고 돌아보기로 갈까요?')){ hush(); stopTimer(); review(); } };
+  document.addEventListener('keydown',e=>{
+    if(!$('s3').classList.contains('on')||/TEXTAREA|INPUT|SELECT|BUTTON/.test(e.target.tagName)||e.ctrlKey||e.altKey||e.metaKey) return;
+    if(e.key==='ArrowRight') next(); else if(e.key==='ArrowLeft') prev(); else if(e.key==='r'||e.key==='R'||e.key==='ㄱ') replay();
+  });
+}
+
+/* ---------- 4단계 ---------- */
+const RATE={good:'😀 잘했어요',soso:'🙂 보통이에요',again:'💪 다시 연습','':''};
+function review(){
+  hush(); stopTimer(); show(4);
+  const d=new Date(); if(!$('r-date').value) $('r-date').value=`${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.`;
+  $('r-who').innerHTML=state.panel.map(iv=>{const L=look(iv);return `<div>${avatarSVG(iv,{still:true})}<span>${L.t.name}<br>${L.label}</span></div>`}).join('');
+  if(!S){ $('r-body').innerHTML='<p class="hint">아직 면접 연습을 하지 않았어요. ② 질문에서 「면접 시작하기」를 눌러 주세요.</p>'; return; }
+  $('r-body').innerHTML=`<table><thead><tr><th>번호</th><th>질문</th><th>내 대답 메모</th><th>스스로 점검</th></tr></thead><tbody>${
+    S.list.map((q,i)=>`<tr><td class="n">${i+1}</td><td>${esc(q)}</td><td><textarea data-i="${i}" aria-label="질문 ${i+1} 메모">${esc(S.ans[i].memo)}</textarea></td><td class="r">${RATE[S.ans[i].rate]}</td></tr>`).join('')}</tbody></table>`;
+  $('r-body').querySelectorAll('textarea').forEach(t=>t.addEventListener('input',()=>{S.ans[t.dataset.i].memo=t.value;}));
+}
+
+/* ---------- 공통 ---------- */
+function show(n){
+  if(n!==3){ hush(); stopTimer(); }
+  document.querySelectorAll('section.step').forEach(s=>s.classList.toggle('on',s.id==='s'+n));
+  document.querySelectorAll('.steps button').forEach(b=>b.dataset.go==n?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+  window.scrollTo({top:0});
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-go]'); if(!b) return; const n=+b.dataset.go;
+  if(n===3){ if(S&&$('s3').classList.contains('on')) return; startInterview(); }
+  else if(n===4) review(); else show(n);
+});
+$('again').onclick=startInterview;
+$('print').onclick=()=>window.print();
+$('r-name').value=state.name||''; $('r-name').oninput=()=>{state.name=$('r-name').value;save();};
+window.addEventListener('pagehide',hush);
+renderPanel(); initStep2(); initStep3(); show(1);
+</script>
+</body>
+</html>
