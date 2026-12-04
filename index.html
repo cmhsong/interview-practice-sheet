@@ -172,11 +172,11 @@ td textarea{border:0;padding:0;min-height:54px;border-radius:0}
   <!-- 1 -->
   <section class="step card" id="s1">
     <p class="lead">어떤 면접관을 만날까요?</p>
-    <p class="hint">유형과 남/여를 고르고 「새 얼굴」을 누르면 같은 유형의 다른 면접관으로 바뀝니다. 「내 사진 넣기」로 직접 사진을 올려 면접관을 만들 수도 있습니다. 면접관은 3명까지 앉힐 수 있고, 면접 때는 인원수만큼 화면을 가득 채웁니다.</p>
+    <p class="hint">유형과 남/여를 고르고 「새 얼굴」을 누르면 같은 유형의 다른 면접관으로 바뀝니다. 「사진 넣기」로 직접 사진을 올려 면접관을 만들 수도 있습니다. 면접관은 3명까지 앉힐 수 있고, 면접 때는 인원수만큼 화면을 가득 채웁니다.</p>
     <div class="panel" id="panel"></div>
     <input type="file" id="upfile" accept="image/*" hidden>
     <p class="hint" id="voiceinfo" style="margin:14px 0 0"></p>
-    <p class="hint" style="margin:14px 0 0">📷 「내 사진 넣기」로 올린 사진은 인터넷으로 보내지 않고 <b>이 기기의 브라우저에만</b> 저장됩니다. 사진은 올린 면접관에게만 적용되며(면접관마다 3장까지), 면접관마다 따로 넣을 수 있습니다. 얼굴이 정면으로 크게 나온 사진일수록 눈과 입이 자연스럽게 움직입니다. 다른 사람의 사진은 꼭 허락을 받고 사용하세요.</p>
+    <p class="hint" style="margin:14px 0 0">📷 「사진 넣기」로 올린 사진은 인터넷으로 보내지 않고 <b>이 기기의 브라우저에만</b> 저장됩니다. 사진은 올린 면접관에게만 적용되며(면접관마다 3장까지), 면접관마다 따로 넣을 수 있습니다. 얼굴이 정면으로 크게 나온 사진일수록 눈과 입이 자연스럽게 움직입니다. 다른 사람의 사진은 꼭 허락을 받고 사용하세요.</p>
     <div class="foot"><span></span><button class="btn" data-go="2">다음: 질문 넣기 ▶</button></div>
   </section>
 
@@ -440,7 +440,7 @@ function renderPanel(){
         <button class="btn ghost small" data-a="gender">${L.male?'👩 여자로':'👨 남자로'}</button>
         <button class="btn ghost small" data-a="hear">🔊 목소리</button>
         <button class="btn ghost small" data-a="png">⬇ 사진 저장</button>
-        <button class="btn accent small" data-a="up">📷 내 사진 넣기</button>
+        <button class="btn accent small" data-a="up">📷 사진 넣기</button>
       </div>
       <label class="agesel">목소리 나이 <select data-age aria-label="목소리 나이">${[['','사진에 맞춤'],[20,'20대'],[30,'30대'],[40,'40대'],[50,'50대'],[60,'60대'],[70,'70대']].map(([v,n])=>`<option value="${v}" ${String(iv.age||'')===String(v)?'selected':''}>${n}</option>`).join('')}</select></label>
       <div class="upmsg" role="status"></div>
@@ -471,10 +471,10 @@ function renderPanel(){
   }
 }
 function savePNG(iv){
-  const L=look(iv), a=document.createElement('a'); a.href=L.src; a.download=`면접관_${L.t.name.replace(/ /g,'')}_${L.custom?'내사진':L.male?'남':'여'}.jpg`; a.click();
+  const L=look(iv), a=document.createElement('a'); a.href=L.src; a.download=`면접관_${L.t.name.replace(/ /g,'')}_${L.custom?'넣은사진':L.male?'남':'여'}.jpg`; a.click();
 }
 
-/* ---------- 내 사진으로 면접관 만들기 ---------- */
+/* ---------- 넣은 사진으로 면접관 만들기 ---------- */
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MP_MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 let upTarget=null, lmPromise=null;
